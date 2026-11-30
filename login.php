@@ -10,15 +10,16 @@ $errorMesssages = [
     'login' => [
         'passwordWrong' => 'Wrong Password!',
         'studentIdNotFound' => 'Student ID does not exist.',
+        'invalid' => 'Invalid Student ID/Username or Password'
     ],
     'required' => [
         'password_empty' => 'Password Empty!',
         'student_id_empty' => 'Please Enter your Student ID.',
         'both_empty' => 'Both Student ID and Password are Required!',
     ],
-    'invalid' => 'Invalid Student ID/Username or Password.'
-
 ];
+//might be usefull
+function errorMessage($errortype, $errorcategory){};
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $studentId = trim($_POST['studentId'] ?? '');
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = 'Welcome back, ' . htmlspecialchars($user['first_name'] ?? 'Student') . '! Login successful.';
             $messageType = 'success';
         } else {
-            $message = $errorMesssages['invalid'];
+            $message = $errorMesssages['login']['invalid'];
             $messageType = 'error';
         }
     }
