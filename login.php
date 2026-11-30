@@ -1,7 +1,7 @@
 <?php
+
 declare(strict_types=1);
-// Moving Forward, please comment shit.
-// Thanks, Jayden
+
 $message = '';
 $messageType = '';
 
@@ -17,9 +17,12 @@ $errorMesssages = [
         'student_id_empty' => 'Please Enter your Student ID.',
         'both_empty' => 'Both Student ID and Password are Required!',
     ],
+    'coconut' => [
+        'whereisthecoconut' => 'Critial files for server operation are missing!'
+    ],
 ];
 //might be usefull
-function errorMessage($errortype, $errorcategory){};
+function errorMecussage($errortype, $errorcategory) {};
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $studentId = trim($_POST['studentId'] ?? '');
@@ -38,7 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $user = null;
         foreach ($registrations as $record) {
-            if ((string)($record['id_no'] ?? '') === $studentId
+            if (
+                (string)($record['id_no'] ?? '') === $studentId
                 || (string)($record['username'] ?? '') === $studentId
             ) {
                 $user = $record;
