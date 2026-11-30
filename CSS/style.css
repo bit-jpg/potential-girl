@@ -4,7 +4,8 @@
     --ink-soft: #3c4a58;
     --accent: #9e1b1e;
     --accent-dark: #7c1417;
-    --field-dark: #0b0b0b;
+    --field-bg: #ffffff;
+    --field-border: #c7d0d9;
     --panel-radius: 28px;
 }
 
@@ -468,21 +469,21 @@ body.page-register .panel-content {
 .dark-password {
     width: 100%;
     height: clamp(42px, 7.6vh, 76px);
-    background: var(--field-dark);
-    border: 1px solid #000;
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
     border-radius: 0;
 }
 
 .dark-input {
     padding: 0 clamp(12px, 1.6vw, 24px);
-    color: #fff;
+    color: var(--ink);
     font-size: clamp(0.9rem, 1.9vh, 1.1rem);
     outline: none;
 }
 
 .dark-input::placeholder,
 .dark-password input::placeholder {
-    color: rgba(255, 255, 255, 0.9);
+    color: #5b6875;
     opacity: 1;
 }
 
@@ -504,18 +505,18 @@ body.page-register .panel-content {
     padding: 0 0.6rem 0 clamp(12px, 1.6vw, 24px);
     border: none;
     background: transparent;
-    color: #fff;
+    color: var(--ink);
     font-size: clamp(0.9rem, 1.9vh, 1.1rem);
     outline: none;
 }
 
 .dark-password .toggle-password {
-    color: #e6e6e6;
+    color: #55626e;
 }
 
 .dark-password .toggle-password:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+    background: rgba(15, 23, 42, 0.08);
+    color: var(--accent);
 }
 
 .name-with-suffix {
@@ -532,11 +533,11 @@ body.page-register .panel-content {
     flex: 0 0 clamp(76px, 9vw, 132px);
     height: clamp(42px, 7.6vh, 76px);
     padding: 0 10px;
-    border: 1px solid #000;
+    border: 1px solid var(--field-border);
     border-left: none;
     border-radius: 0;
-    background: #6d6d6d;
-    color: #fff;
+    background: var(--field-bg);
+    color: var(--ink);
     font-size: clamp(0.82rem, 1.7vh, 1rem);
     outline: none;
     cursor: pointer;
@@ -661,10 +662,14 @@ body.page-register .panel-content {
 
     .login-panel {
         height: auto;
-        min-height: calc(100dvh - 44px);
-        padding-top: 32px;
-        padding-bottom: 32px;
-        justify-content: flex-start;
+        min-height: 0;
+        padding-top: clamp(24px, 4vh, 40px);
+        padding-bottom: clamp(24px, 4vh, 40px);
+        justify-content: center;
+    }
+
+    body.page-login .login-panel {
+        max-width: min(100%, 460px);
     }
 
     .register-grid {
@@ -682,8 +687,32 @@ body.page-register .panel-content {
         font-size: 1.6rem;
     }
 
+    .seal-badge {
+        width: clamp(64px, 18vw, 88px);
+        height: clamp(64px, 18vw, 88px);
+        margin-bottom: clamp(10px, 2vh, 18px);
+    }
+
     .letter-box {
         border-width: 2px;
+        height: clamp(72px, 15vh, 120px);
+    }
+
+    .letter-box-tall {
+        height: clamp(90px, 18vh, 150px);
+    }
+
+    .acronym-boxes {
+        margin-bottom: clamp(8px, 2vh, 16px);
+    }
+
+    .auth-form {
+        margin-top: clamp(16px, 3vh, 26px);
+        gap: clamp(10px, 2vh, 18px);
+    }
+
+    .panel-footer {
+        margin-top: clamp(12px, 2vh, 20px);
     }
 }
 
