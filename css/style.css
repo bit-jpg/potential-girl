@@ -62,15 +62,15 @@ body {
 }
 
 .bg-slide-1 {
-    background-image: url("../Images/Background/5ce9ad70-0e41-4c10-b5ee-7a83d38f1132.jpeg");
+    background-image: url("../images/Background/5ce9ad70-0e41-4c10-b5ee-7a83d38f1132.jpeg");
 }
 
 .bg-slide-2 {
-    background-image: url("../Images/Background/68b89f62-8f19-412b-bc5a-8a062d4786f0.jpeg");
+    background-image: url("../images/Background/68b89f62-8f19-412b-bc5a-8a062d4786f0.jpeg");
 }
 
 .bg-slide-3 {
-    background-image: url("../Images/Background/dcb02898-f5d2-493e-8888-8b8eeee07c66.jpeg");
+    background-image: url("../images/Background/dcb02898-f5d2-493e-8888-8b8eeee07c66.jpeg");
 }
 
 .bg-slide.active {
