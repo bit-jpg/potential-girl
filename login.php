@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <section class="login-panel" aria-labelledby="schoolName">
             <div class="panel-content">
                 <div class="seal-badge">
-                    <img src="Images/Logos/BCTLogo.png" alt="Baguio College of Technology seal" />
+                    <img src="images/Logos/BCTLogo.png" alt="Baguio College of Technology seal" />
                 </div>
 
                 <div class="acronym-boxes" aria-hidden="true">
