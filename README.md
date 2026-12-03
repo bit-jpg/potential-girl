@@ -1,25 +1,29 @@
 # Login and Registration Stuff
+[Documentation](documentation/introduction.md)
 
-# TODO:
-| Name |Desc| Importance | Completed |
-|------|----|-----------|-----------|
-| Split HTML & PHP | Split PHP and HTML files to improve file organization. | LOW | OPTIONAL |
-|XAMPP display issue| XAMPP will list its `htdocs/`directory instead of displaying a html file. |MEDIUM|YES|
-| Create Deployment Script | Script wil be used to quickly setup a server| OPTIONAL | NOPE |
-| MySQL  | Setup MySQL and try to integrate it | HIGH | NOPE |
+## Todo:
+- Separate JavaScript stuff
+    - Page Transitions
+    - Field Controls
+- `php_scripts/`
+    - Implement `dbconn.php`
+    - Placeholder
+    - Placeholder
+    - Placeholder
+    - Placeholder
 
-# Setting up stuff
-- This is a very barebones ENV setup
+## Setting up stuff
+- This is a very barebones Environment setup
 - Do not complain, ok?
 
-## Warning:
+### Warning:
 1. You don't need to open PowerShell or Command Prompt with **administrator privileges**.
 2. If you accidentaly deleted a file, do not panic this is where `git` comes in.
     - Simply use `git pull` and it will download deleted files back on your computer.
         - Note that if you modified that file, well idk goog luck.
 3. Ask if you don't understand stuff.
 
-## Actual Steps
+### Actual Steps
 1. Go to XAMPP's htdocs folder:
     ```
     cd C:\xampp\htdocs
