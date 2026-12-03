@@ -1,3 +1,1 @@
-<?php
-header('Refresh: 0; url=LoginPage.html');
-?>
+<?php header('Refresh: 0; url=LoginPage.html');?>
