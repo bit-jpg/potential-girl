@@ -1,5 +1,5 @@
 # Login and Registration Stuff
-[Documentation](documentation/introduction.md)
+[Documentation](documentation/0.introduction.md)
 
 ## Todo:
 - Separate JavaScript stuff
