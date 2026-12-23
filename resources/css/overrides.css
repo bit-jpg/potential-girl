@@ -1,0 +1,15 @@
+body.page-login .login-panel {
+    max-width: clamp(350px, 41vw, 550px);
+}
+
+body.page-register .login-panel {
+    max-width: min(1040px, 86vw);
+}
+
+body.page-register .login-panel {
+    padding: clamp(18px, 3vh, 38px) clamp(20px, 4vw, 64px);
+}
+
+body.page-register .panel-content {
+    max-width: 100%;
+}

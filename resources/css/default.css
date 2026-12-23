@@ -1,0 +1,28 @@
+:root {
+    --panel-bg: #c4cfd9;
+    --ink: #101820;
+    --ink-soft: #3c4a58;
+    --accent: #9e1b1e;
+    --accent-dark: #7c1417;
+    --field-bg: #ffffff;
+    --field-border: #c7d0d9;
+    --panel-radius: 28px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: #0f172a;
+    color: var(--ink);
+}
