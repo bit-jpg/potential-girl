@@ -1,17 +1,9 @@
 # Login and Registration Stuff
 [Documentation](documentation/0.introduction.md)
 
-## Todo:
-- Separate JavaScript stuff
-    - Page Transitions
-    - Field Controls
-- `php_scripts/`
-    - Implement `dbconn.php`
-    - Placeholder
-    - Placeholder
-    - Placeholder
-    - Placeholder
-
+## Naming Conventions
+- use lowercase when naming folders
+- instead of spaces, use underscores or dashes
 ## Setting up stuff
 - This is a very barebones Environment setup
 - Do not complain, ok?

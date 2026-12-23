@@ -2,7 +2,7 @@
 $servername = "localhost";
 $username = "root";
 $password = "";
-$dbname = "user_bd";
+$dbname = "inquiriesschoolportaldb";
 
 try {
   $database = new PDO("mysql:host=$servername;dbname=$dbname", $username, $password);
