@@ -1,17 +1,18 @@
 <!doctype html>
+<!-- Static login page. The form POSTs "studentId" / "studentPassword" to login.php; keep those names in sync. Styles/scripts use ?v=2 cache-busting. -->
 <html lang="en">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Baguio College of Technology | Student Portal Login</title>
-    <link rel="icon" type="image/png" href="images/Logos/BCTLogo.png" />
+    <link rel="icon" type="image/png" href="resources/images/logos/BCTLogo.png" />
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="stylesheet" href="resources/css/style.css">
-    <link rel="stylesheet" href="resources/css/overrides.css">
-    <link rel="stylesheet" href="resources/css/animations.css">
-    <link rel="stylesheet" href="resources/css/default.css">
+    <link rel="stylesheet" href="resources/css/style.css?v=2">
+    <link rel="stylesheet" href="resources/css/overrides.css?v=2">
+    <link rel="stylesheet" href="resources/css/animations.css?v=2">
+    <link rel="stylesheet" href="resources/css/default.css?v=2">
 </head>
 
 <body class="page-login">
@@ -65,7 +66,7 @@
 
                     <div class="form-links">
                         <a href="#" class="reset-link" id="resetPasswordLink">Reset password</a>
-                        <a href="RegistrationPage.html" class="register-link" data-transition>Register</a>
+                        <a href="register.php" class="register-link" data-transition>Register</a>
                     </div>
 
                     <button type="submit" class="btn-login">Login</button>
@@ -77,7 +78,7 @@
             </div>
         </section>
     </main>
-    <script src="resources/js/script.js"></script>
+    <script src="resources/js/script.js?v=2"></script>
 </body>
 
 </html>

@@ -2,59 +2,81 @@
 
 declare(strict_types=1);
 
+/*
+ * Login handler + result page.
+ *
+ * The static form in LoginPage.html POSTs studentId / studentPassword
+ * here. The ID may be the Student ID (tbl_students.id_no) or the
+ * username (tbl_student_accounts.username). On a password match the
+ * account's last_login is updated and a welcome message is shown.
+ * Field names must stay in sync with LoginPage.html.
+ */
+
+require_once __DIR__ . '/resources/php_scripts/dbconn.php';
+
 $message = '';
 $messageType = '';
 
-// Map common errors here.
-$errorMesssages = [
-    'login' => [
-        'passwordWrong' => 'Wrong Password!',
-        'studentIdNotFound' => 'Student ID does not exist.',
-        'invalid' => 'Invalid Student ID/Username or Password'
-    ],
-    'required' => [
-        'password_empty' => 'Password Empty!',
-        'student_id_empty' => 'Please Enter your Student ID.',
-        'both_empty' => 'Both Student ID and Password are Required!',
-    ],
-    'coconut' => [
-        'whereisthecoconut' => 'Critial files for server operation are missing!'
-    ],
-];
-//might be usefull
-function errorMecussage($errortype, $errorcategory) {};
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $studentId = trim($_POST['studentId'] ?? '');
-    $password = trim($_POST['studentPassword'] ?? '');
+    // The password is used exactly as typed (register.php does not trim it either).
+    $studentId = trim((string) ($_POST['studentId'] ?? ''));
+    $password = (string) ($_POST['studentPassword'] ?? '');
 
-    if (!$studentId || !$password) {
-        $message = $errorMesssages['required']['both_empty'];
+    if ($studentId === '' && $password === '') {
+        $message = 'Both Student ID and Password are required!';
+        $messageType = 'error';
+    } elseif ($studentId === '') {
+        $message = 'Please enter your Student ID.';
+        $messageType = 'error';
+    } elseif ($password === '') {
+        $message = 'Password is empty!';
         $messageType = 'error';
     } else {
-        $dataFile = __DIR__ . '/data/registrations.json';
-        $registrations = [];
-        if (file_exists($dataFile)) {
-            $decoded = json_decode(file_get_contents($dataFile), true);
-            $registrations = is_array($decoded) ? $decoded : [];
-        }
+        try {
+            $stmt = db_connect()->prepare(
+                'SELECT a.account_id, a.username, a.password_hash, a.status,
+                        s.id_no, s.fname
+                 FROM tbl_student_accounts a
+                 INNER JOIN tbl_students s ON s.student_id = a.student_id
+                 WHERE s.id_no = ? OR a.username = ?'
+            );
+            $stmt->execute([$studentId, $studentId]);
+            $rows = $stmt->fetchAll();
 
-        $user = null;
-        foreach ($registrations as $record) {
-            if (
-                (string)($record['id_no'] ?? '') === $studentId
-                || (string)($record['username'] ?? '') === $studentId
-            ) {
-                $user = $record;
-                break;
+            // A username could theoretically equal another student's ID,
+            // so verify the password against every matching row.
+            $matched = null;
+            foreach ($rows as $row) {
+                if (password_verify($password, $row['password_hash'])) {
+                    $matched = $row;
+                    break;
+                }
             }
-        }
 
-        if ($user && password_verify($password, $user['password_hash'])) {
-            $message = 'Welcome back, ' . htmlspecialchars($user['first_name'] ?? 'Student') . '! Login successful.';
-            $messageType = 'success';
-        } else {
-            $message = $errorMesssages['login']['invalid'];
+            // Suspended accounts are rejected even with the right password.
+            if ($matched !== null && $matched['status'] === 'suspended') {
+                $message = 'This account has been suspended. Please contact the registrar.';
+                $messageType = 'error';
+            } elseif ($matched !== null) {
+                $message = 'Welcome back, ' . $matched['fname'] . '! Login successful.';
+                $messageType = 'success';
+
+                try {
+                    // Best effort: failing to stamp last_login must not block the login.
+                    $update = db_connect()->prepare(
+                        'UPDATE tbl_student_accounts SET last_login = NOW() WHERE account_id = ?'
+                    );
+                    $update->execute([$matched['account_id']]);
+                } catch (PDOException $updateError) {
+                    error_log('Could not update last_login: ' . $updateError->getMessage());
+                }
+            } else {
+                $message = 'Invalid Student ID/Username or Password';
+                $messageType = 'error';
+            }
+        } catch (PDOException $e) {
+            error_log('Login failed: ' . $e->getMessage());
+            $message = 'Login is currently unavailable. Please try again later.';
             $messageType = 'error';
         }
     }
@@ -68,10 +90,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Baguio College of Technology | Login Result</title>
-    <link rel="icon" type="image/png" href="images/Logos/BCTLogo.png" />
+    <link rel="icon" type="image/png" href="resources/images/logos/BCTLogo.png" />
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="resources/css/default.css?v=<?= filemtime(__DIR__ . '/resources/css/default.css') ?>" />
+    <link rel="stylesheet" href="resources/css/style.css?v=<?= filemtime(__DIR__ . '/resources/css/style.css') ?>" />
+    <link rel="stylesheet" href="resources/css/overrides.css?v=<?= filemtime(__DIR__ . '/resources/css/overrides.css') ?>" />
+    <link rel="stylesheet" href="resources/css/animations.css?v=<?= filemtime(__DIR__ . '/resources/css/animations.css') ?>" />
 </head>
 
 <body class="page-login">
@@ -87,13 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <section class="login-panel" aria-labelledby="schoolName">
             <div class="panel-content">
                 <div class="seal-badge">
-                    <img src="images/Logos/BCTLogo.png" alt="Baguio College of Technology seal" />
-                </div>
-
-                <div class="acronym-boxes" aria-hidden="true">
-                    <div class="letter-box">B</div>
-                    <div class="letter-box letter-box-tall">C</div>
-                    <div class="letter-box">T</div>
+                    <img src="resources/images/logos/BCTLogo.png" alt="Baguio College of Technology seal" />
                 </div>
 
                 <h1 class="school-full-name" id="schoolName">Baguio College of Technology</h1>
@@ -127,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </section>
     </main>
 
-    <script src="js/script.js"></script>
+    <script src="resources/js/script.js?v=<?= filemtime(__DIR__ . '/resources/js/script.js') ?>"></script>
 </body>
 
 </html>

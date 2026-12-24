@@ -1,3 +1,9 @@
+/* Animations + responsive breakpoints:
+     1. fadeIn keyframes (used by result boxes)
+     2. Narrow or short viewports: stack fields, let the page scroll
+     3. Phone widths: smaller headings/seal/boxes
+     4. prefers-reduced-motion: disable transitions and animations */
+
 @keyframes fadeIn {
     from {
         opacity: 0;
@@ -10,6 +16,7 @@
     }
 }
 
+/* 2. Narrow OR short viewport: single-column fields, page scrolls. */
 @media (max-width: 980px),
 (max-height: 620px) {
 
@@ -29,7 +36,8 @@
         min-height: 0;
         padding-top: clamp(24px, 4vh, 40px);
         padding-bottom: clamp(24px, 4vh, 40px);
-        justify-content: center;
+        /* No justify-content here: .panel-content's auto margins center
+           it safely (unsafe flex centering clips the top when tall). */
     }
 
     body.page-login .login-panel {
@@ -46,6 +54,7 @@
     }
 }
 
+/* 3. Phone widths: shrink headings, seal, and decorative boxes. */
 @media (max-width: 520px) {
     .register-heading h1 {
         font-size: 1.6rem;
@@ -80,6 +89,7 @@
     }
 }
 
+/* 4. Reduced-motion preference: no transitions or animations. */
 @media (prefers-reduced-motion: reduce) {
 
     .bg-slide,

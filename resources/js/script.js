@@ -1,10 +1,19 @@
-// oh my god gleason, use comments!
+// Front-end behaviour shared by the login and registration pages:
+//   1. Background photo slideshow (paused for reduced-motion users)
+//   2. Animated page transitions for links marked data-transition
+//      (fetch the target page and swap its .panel-content, no reload)
+//   3. Show/hide password toggles
+//   4. Password-match check on the registration form's account step
+//      (the server re-validates everything; this is only early feedback)
+// Handlers use event delegation on `document`, so they keep working
+// after a transition swaps the panel contents.
 
 document.addEventListener("DOMContentLoaded", function () {
     const prefersReducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
     ).matches;
 
+    // --- 1. Background slideshow (auto-advance every 5 seconds) ---
     const slides = document.querySelectorAll(".bg-slide");
     let currentSlide = 0;
 
@@ -20,6 +29,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let navigating = false;
 
+    // --- 2. Page transitions: fetch the target, swap .panel-content, push history ---
     async function swapPage(url, pushHistory) {
         const target = new URL(url, window.location.href);
         const content = document.querySelector(".panel-content");
@@ -81,6 +91,7 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
+    // --- 3. Delegated clicks: password toggles, reset link, transition links ---
     document.addEventListener("click", function (event) {
         const toggle = event.target.closest(".toggle-password");
         if (toggle) {
@@ -116,8 +127,13 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    // --- 4. Registration form submit: early password-match feedback ---
     document.addEventListener("submit", function (event) {
         if (event.target.id !== "registerForm") return;
+
+        // Going back a step (or clearing the form) should never be
+        // blocked by the password check.
+        if (event.submitter && (event.submitter.value === "back" || event.submitter.value === "clear")) return;
 
         const password = document.getElementById("regPassword");
         const confirm = document.getElementById("regConfirmPassword");
@@ -129,6 +145,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    // Browser Back/Forward: swap the panel to the URL in the address bar.
     window.addEventListener("popstate", function () {
         swapPage(window.location.href, false);
     });

@@ -1,3 +1,10 @@
+/* Main stylesheet for the login + registration pages.
+   Load order on every page: default.css (theme variables) ->
+   this file -> overrides.css -> animations.css. Page layouts are
+   scoped by body classes (.page-login / .page-register). Sizes use
+   clamp() with vh/vw so the panel scales fluidly with the window;
+   the panel scrolls internally if content ever exceeds the viewport. */
+
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -10,6 +17,7 @@
     border: 0;
 }
 
+/* Rotating full-screen background photos (slides defined in markup, cycled by script.js). */
 .bg-slideshow {
     position: fixed;
     inset: 0;
@@ -55,6 +63,7 @@
     z-index: 1;
 }
 
+/* Full-viewport stage that centers the panel. */
 .login-stage {
     position: relative;
     z-index: 2;
@@ -68,6 +77,8 @@
     overflow: hidden;
 }
 
+/* The card itself: scrolls internally when content is taller than the
+   viewport; .panel-content's auto margins center it safely. */
 .login-panel {
     position: relative;
     z-index: 2;
@@ -79,10 +90,51 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     padding: clamp(18px, 3.2vh, 40px) clamp(20px, 4vw, 52px);
-    overflow: hidden;
+    /* Scroll instead of clipping when the content is taller than the
+       viewport; .panel-content uses auto margins (below) so it stays
+       centered when it fits and top-aligned/scrollable when it doesn't. */
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124, 20, 23, 0.45) transparent;
     transition: max-width 0.55s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+/* Themed scrollbar (panel scroll + page scroll on small screens):
+   transparent track so the panel color shows through, thin rounded
+   thumb in the accent color, and no arrow buttons. */
+.login-panel::-webkit-scrollbar,
+html::-webkit-scrollbar {
+    width: 8px;
+}
+
+.login-panel::-webkit-scrollbar-track,
+html::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.login-panel::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-thumb {
+    background-color: rgba(124, 20, 23, 0.45);
+    border-radius: 999px;
+}
+
+.login-panel::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(124, 20, 23, 0.7);
+}
+
+.login-panel::-webkit-scrollbar-button,
+html::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+}
+
+html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124, 20, 23, 0.45) transparent;
 }
 
 body.page-login .login-panel {
@@ -96,6 +148,10 @@ body.page-register .login-panel {
 .panel-content {
     width: 100%;
     max-width: 470px;
+    /* Safe centering inside the scrolling panel: auto margins absorb
+       free space, and collapse to 0 (top-aligned) when overflowing. */
+    margin-top: auto;
+    margin-bottom: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -117,6 +173,7 @@ body.page-register .login-panel {
     pointer-events: none;
 }
 
+/* Circular school seal shown on the login page. */
 .seal-badge {
     display: block;
     width: clamp(76px, 12vh, 130px);
@@ -201,6 +258,7 @@ body.page-register .login-panel {
     text-transform: uppercase;
 }
 
+/* Login form layout (LoginPage.html -> login.php). */
 .auth-form {
     width: 100%;
     display: flex;
@@ -384,6 +442,7 @@ body.page-register .panel-content {
     max-width: 100%;
 }
 
+/* Registration header: seal + school name. */
 .register-header {
     width: 100%;
     display: flex;
@@ -423,6 +482,7 @@ body.page-register .panel-content {
     align-items: center;
 }
 
+/* Field grid (two columns; wizard steps override to one column). */
 .register-grid {
     width: 100%;
     display: grid;
@@ -555,7 +615,7 @@ body.page-register .panel-content {
 }
 
 .existing-account {
-    margin: 0;
+    margin: clamp(14px, 2.4vh, 22px) 0 0;
     font-size: clamp(0.85rem, 1.9vh, 1.1rem);
     color: #111;
     text-align: center;
@@ -571,6 +631,7 @@ body.page-register .panel-content {
     text-decoration: underline;
 }
 
+/* Success/error message panels (also used for wizard form alerts). */
 .result-box {
     max-width: 470px;
     margin: clamp(14px, 2.6vh, 30px) auto 0;
@@ -602,4 +663,306 @@ body.page-register .panel-content {
     display: block;
     font-size: clamp(1.6rem, 4vh, 2.5rem);
     margin-bottom: 0.6rem;
+}
+
+/* --- Registration wizard (register.php) --- */
+
+/* Wizard progress indicator at the top of the form. */
+.register-stepper {
+    display: flex;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto clamp(16px, 3vh, 30px);
+    padding: 0;
+    list-style: none;
+}
+
+.register-stepper li {
+    flex: 1;
+    text-align: center;
+    min-width: 0;
+}
+
+.stepper-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.stepper-link:hover .stepper-label {
+    text-decoration: underline;
+}
+
+.register-stepper li:not(:first-child) {
+    position: relative;
+}
+
+.stepper-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0 auto;
+    border-radius: 50%;
+    border: 2px solid var(--field-border);
+    background: #fff;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.register-stepper li.is-current .stepper-num {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.register-stepper li.is-complete .stepper-num {
+    background: #0c0c0c;
+    border-color: #0c0c0c;
+    color: #fff;
+}
+
+.stepper-label {
+    font-size: clamp(0.68rem, 1.4vh, 0.8rem);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink-soft);
+}
+
+.register-stepper li.is-current .stepper-label {
+    color: var(--ink);
+}
+
+.register-step-head {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto clamp(14px, 2.6vh, 26px);
+    text-align: center;
+}
+
+.register-step-head h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 3vh, 1.8rem);
+    font-weight: 800;
+    color: #0b0b0b;
+}
+
+.register-step-head p {
+    margin: clamp(4px, 0.9vh, 10px) 0 0;
+    font-size: clamp(0.85rem, 1.8vh, 1rem);
+    color: #1a1a1a;
+}
+
+.register-step-grid {
+    grid-template-columns: 1fr;
+    max-width: 600px;
+    margin: 0 auto;
+    row-gap: clamp(12px, 2.4vh, 22px);
+}
+
+.field-label {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-size: clamp(0.88rem, 1.8vh, 1rem);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.required {
+    color: var(--accent);
+}
+
+.field-hint {
+    margin: 0.4rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+}
+
+.field-error {
+    margin: 0.4rem 0 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #8a2424;
+}
+
+.dark-input.is-invalid,
+.dark-password.is-invalid {
+    border-color: #b3261e;
+}
+
+.dark-input.is-invalid:focus,
+.dark-password.is-invalid:focus-within {
+    box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.45);
+}
+
+.name-with-suffix-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.name-with-suffix-side {
+    flex: 0 0 clamp(84px, 22%, 120px);
+}
+
+.register-step-grid .suffix-input {
+    width: 100%;
+}
+
+.name-with-suffix {
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.register-actions.is-row {
+    flex-direction: row;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.register-actions.is-row .btn-signup {
+    flex: 1 1 auto;
+    width: auto;
+}
+
+.btn-back {
+    flex: 1 1 auto;
+    height: clamp(42px, 6.5vh, 66px);
+    border: 1px solid #000;
+    border-radius: 0;
+    background: transparent;
+    color: #0c0c0c;
+    font-size: clamp(0.95rem, 2vh, 1.2rem);
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        transform 0.15s ease;
+}
+
+.btn-back:hover {
+    background: rgba(12, 12, 12, 0.08);
+    transform: translateY(-1px);
+}
+
+.btn-back:active {
+    transform: translateY(0);
+}
+
+.btn-back:focus-visible {
+    outline: 3px solid rgba(158, 27, 30, 0.55);
+    outline-offset: 3px;
+}
+
+.form-alert {
+    width: 100%;
+    max-width: 600px;
+    /* Raised slightly and given clear space below so it doesn't sit
+       right on top of the step heading. */
+    margin-top: clamp(8px, 1.6vh, 16px);
+    margin-bottom: clamp(16px, 3vh, 28px);
+}
+
+.review-list {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    border: 1px solid var(--field-border);
+    background: #fff;
+}
+
+.review-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #e5ebf0;
+}
+
+.review-row:last-child {
+    border-bottom: none;
+}
+
+.review-row dt {
+    color: var(--ink-soft);
+    font-weight: 600;
+}
+
+.review-row dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* Keep the wizard compact enough to fit typical viewports: cap the
+   vh-based heights that otherwise grow with window height. The panel
+   still scrolls (above) if an error-filled step ever exceeds the
+   viewport, so nothing is ever clipped. */
+body.page-register .register-seal {
+    width: clamp(48px, 8vh, 84px);
+}
+
+body.page-register .register-header {
+    margin-bottom: clamp(10px, 2vh, 22px);
+}
+
+body.page-register .dark-input,
+body.page-register .dark-password,
+body.page-register .suffix-input {
+    height: clamp(42px, 6vh, 58px);
+}
+
+body.page-register .register-stepper {
+    margin-bottom: clamp(12px, 2.2vh, 22px);
+}
+
+body.page-register .register-step-head {
+    margin-bottom: clamp(10px, 2vh, 20px);
+}
+
+body.page-register .register-step-grid {
+    row-gap: clamp(10px, 2vh, 18px);
+}
+
+body.page-register .register-actions {
+    margin-top: clamp(12px, 2.4vh, 24px);
+}
+
+body.page-register .btn-signup,
+body.page-register .btn-back {
+    height: clamp(42px, 6vh, 58px);
+}
+
+body.page-register .panel-footer {
+    margin-top: clamp(12px, 2vh, 20px);
+}
+
+.register-clear {
+    margin-top: clamp(10px, 2vh, 16px);
+    text-align: center;
+}
+
+.btn-clear-form {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: clamp(0.85rem, 1.8vh, 1rem);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.btn-clear-form:hover {
+    color: var(--accent);
+}
+
+.btn-clear-form:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }

@@ -1,3 +1,7 @@
+/* Page-specific panel sizing tweaks. Loaded AFTER style.css, so these
+   rules win on equal specificity. Kept separate so layout experiments
+   for one page don't affect the other. */
+
 body.page-login .login-panel {
     max-width: clamp(350px, 41vw, 550px);
 }
