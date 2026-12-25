@@ -233,7 +233,7 @@ function insertRegistration(array $data, string $passwordHash): int
     }
 }
 
-// --- Wizard state ---------------------------------------------------------
+// --- Wizard state (I cast fire ball) ---------------------------------------------------------
 // Session keys: reg_data (values entered so far), reg_completed (highest
 // validated step), reg_step (current step), csrf_token (POST protection),
 // reg_success (one-time flash shown after a successful registration).

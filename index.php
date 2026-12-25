@@ -70,10 +70,6 @@ try {
     error_log('Lobby could not load student details: ' . $dbError->getMessage());
 }
 
-// Campus lives on the enrollment (tbl_enroll.campus), not on the student
-// row, so show the campus from the most recent enrollment. Stays null
-// (rendered as "—") when the student has no enrollment yet, the DB is
-// unreachable, or the campus migration has not been applied yet.
 $campus = null;
 try {
     $stmt = db_connect()->prepare(
