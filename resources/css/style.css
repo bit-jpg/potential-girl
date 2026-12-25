@@ -233,14 +233,14 @@ body.page-register .login-panel {
 
 .school-full-name {
     margin: 0;
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: Arial, Helvetica, sans-serif;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     font-size: clamp(0.82rem, 1.9vh, 1.05rem);
     line-height: 1.35;
     text-align: center;
-    color: var(--ink);
+    color: var(--accent);
 }
 
 .motto-arc {

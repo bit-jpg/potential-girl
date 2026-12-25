@@ -169,7 +169,7 @@ function validateStep3(array $in, string $password, string $confirmPassword): ar
         $errors['password'] = 'Password is required.';
     } elseif (strlen($password) < 8) {
         $errors['password'] = 'Password must be at least 8 characters.';
-    }
+    } 
 
     if ($confirmPassword !== $password) {
         $errors['confirm_password'] = 'Passwords do not match.';
@@ -436,7 +436,7 @@ $reviewRows = [
                     <img class="register-seal" src="resources/images/logos/BCTLogo.png"
                         alt="Baguio College of Technology seal" />
                     <div class="register-heading">
-                        <h1 id="schoolName">Baguio College of Technology</h1>
+                        <h1 style="color: var(--accent);"id="schoolName">Baguio College of Technology</h1>
                         <p>Leader in Technical Education since 1972</p>
                     </div>
                 </header>
