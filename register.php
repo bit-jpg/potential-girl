@@ -436,7 +436,7 @@ $reviewRows = [
                     <img class="register-seal" src="resources/images/logos/BCTLogo.png"
                         alt="Baguio College of Technology seal" />
                     <div class="register-heading">
-                        <h1 style="color: var(--accent);"id="schoolName">Baguio College of Technology</h1>
+                        <h1 id="schoolName">Baguio College of Technology</h1>
                         <p>Leader in Technical Education since 1972</p>
                     </div>
                 </header>

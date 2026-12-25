@@ -43,7 +43,8 @@
 ## Terms
 |File/Folder Name| Description or Description |
 |----------------|----------------------------|
-|`index.html`| On page load, redirects to `LoginPage.php`|
+|`index.php`| Main lobby/home page after login; guests are redirected to `LoginPage.html`|
+|`logout.php`| Clears the login session and redirects to `LoginPage.html`|
 |`login.html`| desc not done |
 |`LoginPage.html`| desc not done |
 |`register.php`| desc not done |

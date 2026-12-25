@@ -3,14 +3,26 @@
 declare(strict_types=1);
 
 /*
- * Login handler + result page.
+ * Login handler.
  *
  * The static form in LoginPage.html POSTs studentId / studentPassword
  * here. The ID may be the Student ID (tbl_students.id_no) or the
  * username (tbl_student_accounts.username). On a password match the
- * account's last_login is updated and a welcome message is shown.
+ * account's last_login is updated, the student is stored in the session
+ * (see index.php, the main lobby), and the browser is redirected there.
+ * Failed logins fall through to the result page below.
  * Field names must stay in sync with LoginPage.html.
  */
+
+// Same cookie parameters as register.php / index.php / logout.php so all
+// pages share one session.
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+session_start();
 
 require_once __DIR__ . '/resources/php_scripts/dbconn.php';
 
@@ -35,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $stmt = db_connect()->prepare(
                 'SELECT a.account_id, a.username, a.password_hash, a.status,
-                        s.id_no, s.fname
+                        s.student_id, s.id_no, s.fname, s.mname, s.lname, s.suffix
                  FROM tbl_student_accounts a
                  INNER JOIN tbl_students s ON s.student_id = a.student_id
                  WHERE s.id_no = ? OR a.username = ?'
@@ -58,9 +70,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = 'This account has been suspended. Please contact the registrar.';
                 $messageType = 'error';
             } elseif ($matched !== null) {
-                $message = 'Welcome back, ' . $matched['fname'] . '! Login successful.';
-                $messageType = 'success';
-
                 try {
                     // Best effort: failing to stamp last_login must not block the login.
                     $update = db_connect()->prepare(
@@ -70,6 +79,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } catch (PDOException $updateError) {
                     error_log('Could not update last_login: ' . $updateError->getMessage());
                 }
+
+                // Start the lobby session (index.php requires it) and go there.
+                session_regenerate_id(true);
+                $_SESSION['account_id'] = (int) $matched['account_id'];
+                $_SESSION['student_id'] = (int) $matched['student_id'];
+                $_SESSION['username'] = (string) $matched['username'];
+                $_SESSION['id_no'] = (string) $matched['id_no'];
+                $_SESSION['fname'] = (string) $matched['fname'];
+                $_SESSION['mname'] = (string) ($matched['mname'] ?? '');
+                $_SESSION['lname'] = (string) $matched['lname'];
+                $_SESSION['suffix'] = (string) ($matched['suffix'] ?? '');
+                header('Location: index.php');
+                exit;
             } else {
                 $message = 'Invalid Student ID/Username or Password';
                 $messageType = 'error';

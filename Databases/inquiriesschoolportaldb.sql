@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 22, 2026 at 08:01 AM
+-- Generation Time: Dec 25, 2026 at 02:43 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -20,9 +20,6 @@ SET time_zone = "+00:00";
 --
 -- Database: `inquiriesschoolportaldb`
 --
-
-CREATE DATABASE IF NOT EXISTS `inquiriesschoolportaldb` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `inquiriesschoolportaldb`;
 
 -- --------------------------------------------------------
 
@@ -60,6 +57,7 @@ CREATE TABLE `tbl_enroll` (
   `school_year` varchar(20) NOT NULL,
   `grade_level` varchar(20) NOT NULL,
   `strand` varchar(50) NOT NULL,
+  `campus` enum('Harrison Campus','Naguilian Campus') NOT NULL DEFAULT 'Harrison Campus',
   `enrollment_status` enum('pending','enrolled','cancelled') NOT NULL DEFAULT 'pending',
   `handled_by_admin_id` int(10) UNSIGNED DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
@@ -83,9 +81,18 @@ CREATE TABLE `tbl_students` (
   `contact_no` varchar(25) NOT NULL,
   `email` varchar(150) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  CONSTRAINT `chk_students_email_not_empty` CHECK (`email` IS NULL OR `email` <> '')
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ;
+
+--
+-- Dumping data for table `tbl_students`
+--
+
+INSERT INTO `tbl_students` (`student_id`, `id_no`, `lname`, `fname`, `mname`, `suffix`, `birth_date`, `contact_no`, `email`, `created_at`, `updated_at`) VALUES
+(5, '100108', 'Bautista', 'Rusty', 'Ordonia', NULL, '2008-10-01', '09677600511', 'hunterbautista86@gmail.com', '2026-12-24 17:40:51', '2026-12-24 17:40:51'),
+(8, '040109', 'Banay', 'Lanz Eljay Van', 'Ramos', NULL, '2009-04-01', '09158462526', 'banaylanz8@gmail.com', '2026-12-24 17:54:16', '2026-12-24 17:54:16'),
+(9, '111408', 'Guina-ao', 'Jayden', 'Lopez', NULL, '2008-11-14', '9602746500', 'jayden2008guinaao@gmail.com', '2026-12-24 18:12:58', '2026-12-24 18:12:58'),
+(10, '090108', 'Lademora', 'Gleason John', 'Novilla', NULL, '2008-09-01', '09300718679', 'gleasonlademora@gmail.com', '2026-12-24 18:15:06', '2026-12-24 18:15:06');
 
 -- --------------------------------------------------------
 
@@ -103,6 +110,16 @@ CREATE TABLE `tbl_student_accounts` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `tbl_student_accounts`
+--
+
+INSERT INTO `tbl_student_accounts` (`account_id`, `student_id`, `username`, `password_hash`, `status`, `last_login`, `created_at`, `updated_at`) VALUES
+(4, 5, 'Haunzer', '$2y$10$8G3tcPfjawQ6ZLs1xas62e52jznd2WH/mmZj4pEatOpiT2eYFnCbW', 'pending', '2026-12-25 21:16:13', '2026-12-24 17:40:51', '2026-12-25 13:16:13'),
+(7, 8, 'Akumathe', '$2y$10$vefniL50T.ObzKCVlSlG6u.2vOLJu6vVjC2liXuDYe2bMx4gyDESS', 'pending', '2026-12-25 01:54:58', '2026-12-24 17:54:16', '2026-12-24 17:54:58'),
+(8, 9, 'Lmao', '$2y$10$OJTYvPSzsK2w.ipq2Nw.kuN5IpIHYy4nhtX1twp3PWPtqNZVlQeB.', 'pending', '2026-12-25 02:13:46', '2026-12-24 18:12:58', '2026-12-24 18:13:46'),
+(9, 10, 'Kaname', '$2y$10$yhyeLJYT56WT6BQMZneBMu65dt1DXQE8gZH9WKYd18cP0xnrYCuOS', 'pending', '2026-12-25 21:14:57', '2026-12-24 18:15:06', '2026-12-25 13:14:57');
 
 --
 -- Indexes for dumped tables
@@ -154,7 +171,7 @@ ALTER TABLE `tbl_admin`
 -- AUTO_INCREMENT for table `tbl_enroll`
 --
 ALTER TABLE `tbl_enroll`
-  MODIFY `enrollment_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `enrollment_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `tbl_students`
@@ -166,7 +183,7 @@ ALTER TABLE `tbl_students`
 -- AUTO_INCREMENT for table `tbl_student_accounts`
 --
 ALTER TABLE `tbl_student_accounts`
-  MODIFY `account_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `account_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- Constraints for dumped tables
