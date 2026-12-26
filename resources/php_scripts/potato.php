@@ -8,5 +8,4 @@ function checkpotato(){
     $potato_filehash = hash_file("sha256", "potato.jpg");
     return $potato_signiture == $potato_filehash;
 }
-var_dump(checkpotato());
 ?>
