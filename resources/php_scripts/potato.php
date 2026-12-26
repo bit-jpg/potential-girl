@@ -4,7 +4,7 @@
  * The more I realise:
  * This is just python with more wacky ass syntax
  * ==============================================
- * 12/26/26 jayden
+ * 12/26/26 @ 19:29
  */
 
 class Potato{
@@ -13,44 +13,38 @@ class Potato{
     public static function where_is_the_potatoes(){
         return self::$potato_dir;
     }
-    public static function how_many_potatoes(){
-        $potato_files = scandir(self::where_is_the_potatoes());
+    private static function find_potatoes(): array{
+        $potato_files = scandir(self::$potato_dir);
+        if ($potato_files === false) {
+            return [];
+        }
         $filtered_potatoes = [];
-
-        foreach ($potato_files as $potato){
-            if ($potato == '.' or $potato == '..'){
+        
+        foreach ($potato_files as $potato_file) {
+            $potato_path = self::where_is_the_potatoes().$potato_file;
+            if ($potato_file === '.'|| $potato_file === '..') {
                 continue;
             }
-            $curr_path = self::$potato_dir . $potato;
-            $curr_file_type = mime_content_type($curr_path);
-
-            if (in_array($curr_file_type, self::$allowed_potatoes)){
-                $filtered_potatoes[] = $potato;
+            $potato_type = mime_content_type($potato_path);
+            if ($potato_type !== false && in_array($potato_type, self::$allowed_potatoes, true)) {
+                $filtered_potatoes[] = $potato_file;
             }
-            }
-        return count($filtered_potatoes);
+        }
+        return $filtered_potatoes;
     }
-    public static function return_random_potato(){
-        $potato_files = scandir(self::where_is_the_potatoes());
-        $filtered_potatoes = [];
 
-        foreach ($potato_files as $potato){
-            if ($potato == '.' or $potato == '..'){
-                continue;
-            }
-            $curr_path = self::$potato_dir . $potato;
-            $curr_file_type = mime_content_type($curr_path);
-
-            if (in_array($curr_file_type, self::$allowed_potatoes)){
-                $filtered_potatoes[] = $potato;
-            }
-            }
-        $roll_for_potato = rand(0, count($filtered_potatoes) -1);
-        $final_potato = self::$potato_dir.$filtered_potatoes[$roll_for_potato];
-        return $final_potato;
-
+    public static function how_many_potatoes(): int{
+        return count(self::find_potatoes());
+    }
+    public static function give_me_random_potatoes(): ?string{
+        $potatoes = self::find_potatoes();
+        if ($potatoes === []) {
+            return null;
+        }
+        return self::$potato_dir . $potatoes[random_int(0, count($potatoes)-1)];
     }
 }
+
 function checkpotato(){
     $potato_signiture = "4511f3fffda93f6c21e1eeff7fefe51523baa9147371b5c26aaa0f0fd568d1cc";
     $potato_filehash = hash_file("sha256", "potato.jpg");
