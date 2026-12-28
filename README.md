@@ -11,7 +11,7 @@
 ## How tos
 How to add a value to a table:
 - Open XAMPP and press Shell; that opens XAMPP's command prompt.
-- Run " php -r "echo password_hash('TemporaryPass', PASSWORD_DEFAULT) . PHP_EOL;" ", Replace 'TemporaryPass' with your desired one; don't paste it because it'll run it automatically; the outcome will be a 60 character long line that starts with "$2y$".
+- Run `php -r "echo password_hash('TemporaryPass', PASSWORD_DEFAULT) . PHP_EOL;"` Replace 'TemporaryPass' with your desired one; don't paste it because it'll run it automatically; the outcome will be a 60 character long line that starts with "$2y$".
 - Open PhpMyAdmin, select your database, and click the table you want to add a value to.
 - Click the Insert tab in the top menu.
 - Leave auto increment ids blank so MySQL fills them automatically.
