@@ -9,10 +9,22 @@ declare(strict_types=1);
  * require admin_roles.php before this file.
  *
  * Navigation is filtered by capability: an item only appears when the
- * signed-in role holds one of its caps (admin_can()). Items whose
- * pages do not exist yet keep href="#" + .is-soon ("coming soon");
- * admin_panel_scripts() stops those links from navigating.
+ * signed-in role holds one of its caps (admin_can()); the null-cap
+ * item (Dashboard) is shown to every role. Settings is deliberately
+ * not a sidebar item — it is reached from the topbar gear only.
+ * Items whose pages do not exist yet keep href="#" + .is-soon
+ * ("coming soon"); admin_panel_scripts() stops those links from
+ * navigating.
+ *
+ * The topbar also carries the settings gear (between the bell and
+ * the signed-in user), linking to the shared settings page
+ * (admin/settings.php, controls from settings_panel.php, behaviour
+ * from settings.js, which admin_panel_scripts() loads). Panel pages
+ * must additionally call settings_init_script() in <head> and load
+ * settings.css after admin.css (see settings_panel.php).
  */
+
+require_once __DIR__ . '/settings_panel.php';
 
 /** Escape a value for safe output (panel-local, avoids clashing with each page's e()). */
 function admin_panel_e(mixed $value): string
@@ -61,7 +73,7 @@ function admin_panel_sidebar(string $role, string $displayName, string $initials
     ?>
     <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
         <div class="admin-brand">
-            <img class="admin-brand-logo" src="../resources/images/logos/BCTLogo.png" alt="" />
+            <span class="seasonal-logo-frame"><img class="admin-brand-logo" src="../resources/images/logos/BCTLogo.png" alt="" /></span>
             <span class="admin-brand-text">
                 <span class="admin-brand-name">BCT Admin</span>
                 <span class="admin-brand-sub">Control Panel</span>
@@ -98,7 +110,7 @@ function admin_panel_sidebar(string $role, string $displayName, string $initials
     return (string) ob_get_clean();
 }
 
-/** Topbar markup (menu button, sidebar search, pending badge, user, logout). */
+/** Topbar markup (menu button, sidebar search, pending badge, settings gear, user, logout). */
 function admin_panel_topbar(string $displayName, string $initials, string $roleLabel, ?int $pendingCount): string
 {
     ob_start();
@@ -121,6 +133,9 @@ function admin_panel_topbar(string $displayName, string $initials, string $roleL
                     <span class="admin-badge"><?= admin_panel_e(number_format($pendingCount)) ?></span>
                 <?php endif; ?>
             </a>
+            <a class="admin-icon-btn" href="settings.php" aria-label="Settings" title="Settings">
+                <i class="fas fa-gear" aria-hidden="true"></i>
+            </a>
             <span class="admin-topbar-user">
                 <span class="admin-avatar admin-avatar-sm" aria-hidden="true"><?= admin_panel_e($initials) ?></span>
                 <span class="admin-topbar-user-text">
@@ -137,10 +152,14 @@ function admin_panel_topbar(string $displayName, string $initials, string $roleL
     return (string) ob_get_clean();
 }
 
-/** Drawer + sidebar-search behaviour shared by panel pages. */
+/** Drawer + sidebar-search behaviour shared by panel pages (plus the shared settings script). */
 function admin_panel_scripts(): string
 {
-    return <<<'JS'
+    $settingsScript = '<script data-settings-site="admin" src="../resources/js/settings.js?v='
+        . (is_file(__DIR__ . '/../js/settings.js') ? filemtime(__DIR__ . '/../js/settings.js') : 1)
+        . '"></script>' . "\n";
+
+    return $settingsScript . <<<'JS'
     <script>
         // Mobile sidebar drawer + sidebar search filter (no backend).
         (function () {

@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!drawer || !toggle) return;
         drawer.classList.toggle("is-open", open);
         drawer.setAttribute("aria-hidden", String(!open));
+        if ("inert" in drawer) drawer.inert = !open;
         toggle.setAttribute("aria-expanded", String(open));
         toggle.setAttribute("aria-label", open ? "Close navigation menu" : "Open navigation menu");
         if (scrim) scrim.hidden = !open;

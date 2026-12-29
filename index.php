@@ -24,6 +24,7 @@ session_set_cookie_params([
 session_start();
 
 require_once __DIR__ . '/resources/php_scripts/dbconn.php';
+require_once __DIR__ . '/resources/php_scripts/settings_panel.php';
 
 /** Escape a value for safe output in HTML text and attributes. */
 function e(mixed $value): string
@@ -130,12 +131,14 @@ $todayLabel = date('l, F j, Y');
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <?= settings_init_script('student') ?>
     <title>Baguio College of Technology | Student Portal</title>
     <link rel="icon" type="image/png" href="resources/images/logos/BCTLogo.png" />
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="resources/css/default.css?v=<?= filemtime(__DIR__ . '/resources/css/default.css') ?>" />
     <link rel="stylesheet" href="resources/css/dashboard.css?v=<?= is_file(__DIR__ . '/resources/css/dashboard.css') ? filemtime(__DIR__ . '/resources/css/dashboard.css') : 1 ?>" />
+    <link rel="stylesheet" href="resources/css/settings.css?v=<?= is_file(__DIR__ . '/resources/css/settings.css') ? filemtime(__DIR__ . '/resources/css/settings.css') : 1 ?>" />
 </head>
 
 <body class="page-dashboard">
@@ -153,14 +156,14 @@ $todayLabel = date('l, F j, Y');
                 <span class="dash-school-name">Baguio College of Technology</span>
                 <span class="dash-school-motto">Leader in Technical Education since 1972</span>
             </span>
-            <img class="dash-school-logo" src="resources/images/logos/BCTLogo.png"
-                alt="Baguio College of Technology seal" />
+            <span class="seasonal-logo-frame"><img class="dash-school-logo" src="resources/images/logos/BCTLogo.png"
+                alt="Baguio College of Technology seal" /></span>
         </div>
     </header>
 
     <div class="dash-scrim" id="dashScrim" hidden></div>
 
-    <nav class="dash-drawer" id="dashDrawer" aria-label="Student portal navigation" aria-hidden="true">
+    <nav class="dash-drawer" id="dashDrawer" aria-label="Student portal navigation" aria-hidden="true" inert>
         <div class="dash-drawer-head">
             <span class="dash-drawer-title">Menu</span>
             <button class="dash-drawer-close" type="button" id="menuClose" aria-label="Close navigation menu">
@@ -181,6 +184,11 @@ $todayLabel = date('l, F j, Y');
                     </a>
                 </li>
             <?php endforeach; ?>
+            <li>
+                <a href="settings.php">
+                    <i class="fas fa-gear" aria-hidden="true"></i> Settings
+                </a>
+            </li>
         </ul>
 
         <div class="dash-drawer-foot">
@@ -282,6 +290,7 @@ $todayLabel = date('l, F j, Y');
     </main>
 
     <script src="resources/js/dashboard.js?v=<?= is_file(__DIR__ . '/resources/js/dashboard.js') ? filemtime(__DIR__ . '/resources/js/dashboard.js') : 1 ?>"></script>
+    <script data-settings-site="student" src="resources/js/settings.js?v=<?= is_file(__DIR__ . '/resources/js/settings.js') ? filemtime(__DIR__ . '/resources/js/settings.js') : 1 ?>"></script>
 </body>
 
 </html>

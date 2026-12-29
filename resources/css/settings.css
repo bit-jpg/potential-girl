@@ -1,0 +1,1292 @@
+/* Shared site settings (student dashboard + admin panel). Loaded
+   AFTER dashboard.css / admin.css on both sites so the dark-theme
+   token overrides and hardcoded-surface overrides below win over the
+   light surfaces those files assume.
+
+   The resolved theme/motion/seasonal live on <html> (set by the
+   <head> init script in settings_panel.php, then kept in sync by
+   settings.js):
+     data-theme-resolved="dark"  -> dark tokens + surface overrides
+     data-motion="reduce"        -> no transitions/animations at all
+     data-seasonal="christmas"   -> Christmas palette layered over
+                                    either site theme (defined last
+                                    so it wins over the dark block)
+
+   Student token names come from default.css (--ink, --ink-soft...),
+   admin ones from admin.css (--admin-ink, --admin-border-soft...);
+   both sets are redefined here because either stylesheet may be the
+   one loaded. --accent/--admin-accent stay the same in dark mode
+   (still fine as backgrounds); only their *text* uses are lightened
+   per-selector below, since --accent-dark is also a background. */
+
+:root {
+    color-scheme: light;
+    --settings-surface: #ffffff;
+    --settings-surface-2: #f4f6f9;
+    --settings-option-bg: #f4f6f9;
+    --settings-ink: #101820;
+    --settings-ink-soft: #5b6b7c;
+    --settings-border: #dfe6ee;
+    --settings-track: #c7d0d9;
+    --settings-accent-solid: #9e1b1e;
+    --settings-accent-text: #7c1417;
+    --settings-accent-soft: rgba(158, 27, 30, 0.09);
+    --settings-badge-bg: #9e1b1e;
+    --settings-badge-ink: #ffffff;
+}
+
+html[data-theme-resolved="dark"] {
+    color-scheme: dark;
+
+    /* Student tokens (default.css) */
+    --panel-bg: #1a222f;
+    --ink: #edf2f7;
+    --ink-soft: #aeb9c6;
+    --field-bg: #202939;
+    --field-border: #3d4c63;
+
+    /* Admin tokens (admin.css). --admin-panel-bg doubles as the page
+       background (body.admin-page), hence the explicit body override
+       further below; as a token it is the raised/inset surface. */
+    --admin-accent-soft: #3d2326;
+    --admin-ink: #edf2f7;
+    --admin-ink-soft: #b4c0cd;
+    --admin-muted: #8fa0b3;
+    --admin-border: #3d4c63;
+    --admin-border-soft: #283444;
+    --admin-bg: #10151e;
+    --admin-panel-bg: #202a3a;
+
+    /* Settings UI itself */
+    --settings-surface: #1c2635;
+    --settings-surface-2: #232f42;
+    --settings-option-bg: #232f42;
+    --settings-ink: #edf2f7;
+    --settings-ink-soft: #aeb9c6;
+    --settings-border: #2e3b4e;
+    --settings-track: #45566c;
+    --settings-accent-text: #f0a0a3;
+    --settings-accent-soft: rgba(209, 64, 68, 0.18);
+    --settings-badge-bg: #a51f24;
+    --settings-badge-ink: #ffffff;
+}
+
+/* Christmas seasonal palette: deep pine/teal surfaces, gold accents,
+   cream text. Applied over Light or Dark alike. */
+html[data-seasonal="christmas"] {
+    color-scheme: dark;
+
+    /* Student tokens (default.css) */
+    --accent: #d99a26;
+    --accent-dark: #0a3f39;
+    --panel-bg: #0b3d38;
+    --ink: #fff6df;
+    --ink-soft: #cfe0d4;
+    --field-bg: #0d4740;
+    --field-border: #1b5f55;
+
+    /* Admin tokens (admin.css) */
+    --admin-accent: #d99a26;
+    --admin-accent-dark: #ffd166;
+    --admin-accent-soft: rgba(217, 154, 38, 0.16);
+    --admin-ink: #fff6df;
+    --admin-ink-soft: #d3e4d8;
+    --admin-muted: #9db8aa;
+    --admin-border: #1b5f55;
+    --admin-border-soft: #12463f;
+    --admin-bg: #042825;
+    --admin-panel-bg: #0d4740;
+
+    /* Settings UI itself */
+    --settings-surface: #0b3d38;
+    --settings-surface-2: #105046;
+    --settings-option-bg: #0d4740;
+    --settings-ink: #fff6df;
+    --settings-ink-soft: #cfe0d4;
+    --settings-border: #176355;
+    --settings-track: #3d6b62;
+    --settings-accent-solid: #e0a32e;
+    --settings-accent-text: #ffd166;
+    --settings-accent-soft: rgba(224, 163, 46, 0.18);
+    --settings-badge-bg: #e0a32e;
+    --settings-badge-ink: #231600;
+}
+
+/* --- Reduce motion ----------------------------------------------------- */
+
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+/* --- Settings page (shared sections) ----------------------------------- */
+
+.settings-page {
+    display: grid;
+    gap: 1rem;
+    width: min(880px, 100%);
+    margin: 0 auto;
+}
+
+.settings-section {
+    border: 1px solid var(--settings-border);
+    border-radius: 16px;
+    background: var(--settings-surface);
+    color: var(--settings-ink);
+    padding: clamp(16px, 2.5vw, 24px);
+    box-shadow: 0 2px 14px rgba(16, 24, 32, 0.08);
+}
+
+.settings-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--settings-ink);
+}
+
+.settings-section-title i {
+    color: var(--settings-accent-text);
+}
+
+.settings-section-desc {
+    margin: 0.4rem 0 1rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--settings-ink-soft);
+}
+
+.settings-row .settings-section-desc {
+    margin-bottom: 0;
+}
+
+.settings-label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--settings-ink);
+}
+
+.settings-label i {
+    color: var(--settings-accent-text);
+}
+
+.settings-hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--settings-ink-soft);
+}
+
+/* Theme options (Light / Dark / System) */
+.settings-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.settings-option {
+    position: relative;
+    display: block;
+    border: 1px solid var(--settings-border);
+    border-radius: 10px;
+    background: var(--settings-option-bg);
+    color: var(--settings-ink-soft);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.settings-option span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.55rem 0.3rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.settings-option span i {
+    font-size: 1rem;
+}
+
+.settings-option:hover {
+    border-color: var(--settings-accent-solid);
+}
+
+.settings-option:has(input:checked) {
+    border-color: var(--settings-accent-solid);
+    background: var(--settings-accent-soft);
+    color: var(--settings-accent-text);
+}
+
+.settings-option:has(input:focus-visible) {
+    outline: 2px solid var(--settings-accent-solid);
+    outline-offset: 2px;
+}
+
+.settings-option input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Reduce-motion switch */
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.settings-switch {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
+.settings-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.settings-switch-track {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--settings-track);
+    pointer-events: none;
+    transition: background-color 0.2s ease;
+}
+
+.settings-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(16, 24, 32, 0.35);
+    transition: transform 0.2s ease;
+}
+
+.settings-switch input:checked + .settings-switch-track {
+    background: var(--settings-accent-solid);
+}
+
+.settings-switch input:checked + .settings-switch-track::after {
+    transform: translateX(20px);
+}
+
+.settings-switch input:focus-visible + .settings-switch-track {
+    outline: 2px solid var(--settings-accent-solid);
+    outline-offset: 2px;
+}
+
+/* Seasonal theme picker (Christmas card; more themes slot in here) */
+.settings-seasonal-picker-label {
+    margin-top: 1.1rem;
+}
+
+.seasonal-themes {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.seasonal-card {
+    position: relative;
+    display: block;
+    border: 1px solid var(--settings-border);
+    border-radius: 14px;
+    background: var(--settings-option-bg);
+    color: var(--settings-ink);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.seasonal-card:hover {
+    border-color: var(--settings-accent-solid);
+}
+
+.seasonal-card:has(input:checked) {
+    border-color: var(--settings-accent-solid);
+    background: var(--settings-accent-soft);
+    box-shadow: 0 0 0 1px var(--settings-accent-solid);
+}
+
+.seasonal-card:has(input:focus-visible) {
+    outline: 2px solid var(--settings-accent-solid);
+    outline-offset: 2px;
+}
+
+.seasonal-card:has(input:disabled) {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.seasonal-card input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.seasonal-card-preview {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 22px;
+    height: 92px;
+    padding-top: 8px;
+    background: linear-gradient(135deg, #052e2a, #0b4f45 55%, #07332f);
+}
+
+.seasonal-preview-ornament {
+    display: block;
+    width: 54px;
+    height: 64px;
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-size: contain;
+    transform-origin: top center;
+    animation: seasonal-sway 5s ease-in-out infinite alternate;
+}
+
+.seasonal-preview-ornament--1 {
+    --tilt: -2deg;
+    background-image: url(../images/Christmas/ornament1.png);
+}
+
+.seasonal-preview-ornament--3 {
+    --tilt: 2deg;
+    margin-top: 14px;
+    width: 48px;
+    height: 58px;
+    background-image: url(../images/Christmas/ornament3.png);
+    animation-delay: -2.4s;
+}
+
+.seasonal-preview-ornament--2 {
+    --tilt: -3deg;
+    margin-top: 6px;
+    background-image: url(../images/Christmas/ornament2.png);
+    animation-delay: -1.2s;
+}
+
+.seasonal-card-body {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem 0.2rem;
+}
+
+.seasonal-card-text {
+    display: grid;
+    gap: 0.15rem;
+}
+
+.seasonal-card-text strong {
+    font-size: 0.95rem;
+}
+
+.seasonal-card-text span {
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--settings-ink-soft);
+}
+
+.seasonal-card-badge {
+    flex: 0 0 auto;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    background: var(--settings-badge-bg);
+    color: var(--settings-badge-ink);
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.seasonal-swatches {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem 0.9rem;
+}
+
+.seasonal-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(127, 140, 160, 0.45);
+}
+
+.seasonal-swatch--pine { background: #0b4f45; }
+.seasonal-swatch--gold { background: #e3a82b; }
+.seasonal-swatch--red { background: #c1272d; }
+.seasonal-swatch--cream { background: #fff3d6; }
+
+/* --- Dark surfaces: student lobby (dashboard.css hardcoded #fff ...) --- */
+
+html[data-theme-resolved="dark"] body.page-dashboard {
+    background: #10151e;
+}
+
+html[data-theme-resolved="dark"] .dash-scrim {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+html[data-theme-resolved="dark"] .dash-drawer {
+    background: #171e29;
+}
+
+html[data-theme-resolved="dark"] .dash-drawer-links a:hover,
+html[data-theme-resolved="dark"] .dash-drawer-foot a:hover {
+    background: rgba(209, 64, 68, 0.16);
+    color: #ffb3b6;
+}
+
+html[data-theme-resolved="dark"] .dash-drawer-links a[aria-current="page"] {
+    background: rgba(209, 64, 68, 0.22);
+    color: #ffb3b6;
+}
+
+html[data-theme-resolved="dark"] .dash-drawer-foot {
+    border-top-color: #2b3646;
+}
+
+html[data-theme-resolved="dark"] .dash-drawer-foot a {
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .dash-date {
+    background: #1c2635;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme-resolved="dark"] .dash-card {
+    background: #1a222f;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme-resolved="dark"] .dash-card-icon {
+    background: rgba(209, 64, 68, 0.18);
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .dash-profile-details > div {
+    border-top-color: #2b3646;
+}
+
+html[data-theme-resolved="dark"] .dash-profile-details dt i {
+    color: #e05a5e;
+}
+
+html[data-theme-resolved="dark"] .dash-link-tile {
+    background: #212b3a;
+    border-color: #2e3b4e;
+}
+
+html[data-theme-resolved="dark"] .dash-link-tile:hover {
+    background: #273344;
+    border-color: rgba(209, 64, 68, 0.55);
+}
+
+html[data-theme-resolved="dark"] .dash-empty-icon {
+    background: rgba(209, 64, 68, 0.18);
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .dash-notification {
+    background: #212b3a;
+}
+
+html[data-theme-resolved="dark"] .dash-notification-icon {
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .dash-footer {
+    color: #8b98a9;
+}
+
+/* --- Dark surfaces: admin panel (admin.css hardcoded #fff ...) --------- */
+
+html[data-theme-resolved="dark"] body.admin-page {
+    background: #10151e;
+}
+
+html[data-theme-resolved="dark"] .admin-sidebar {
+    background: #171f2b;
+}
+
+/* --admin-ink turns light in dark mode, so the identity card (which
+   uses it as its background) needs its own dark surface. */
+html[data-theme-resolved="dark"] .admin-sidebar-card {
+    background: #0d1320;
+    border: 1px solid var(--admin-border-soft);
+}
+
+html[data-theme-resolved="dark"] .admin-topbar {
+    background: #171f2b;
+}
+
+/* Avatars sit on --admin-accent-soft; their dark-red initials need
+   lightening with the surface (sidebar-card avatar stays white). */
+html[data-theme-resolved="dark"] .admin-avatar {
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .admin-sidebar-card .admin-avatar {
+    color: #fff;
+}
+
+html[data-theme-resolved="dark"] .admin-search input:focus {
+    background: #1c2635;
+}
+
+html[data-theme-resolved="dark"] .admin-icon-btn:hover {
+    background: #2a3648;
+}
+
+html[data-theme-resolved="dark"] .admin-logout-btn {
+    background: #1c2635;
+    border-color: var(--admin-border-soft);
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .admin-stat,
+html[data-theme-resolved="dark"] .admin-card-panel,
+html[data-theme-resolved="dark"] .admin-card {
+    background: #1c2635;
+}
+
+html[data-theme-resolved="dark"] .admin-nav-link:hover {
+    background: #202a3a;
+}
+
+html[data-theme-resolved="dark"] .admin-nav-link.is-active {
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .admin-nav-link.is-active i {
+    color: #e05a5e;
+}
+
+html[data-theme-resolved="dark"] .admin-field input,
+html[data-theme-resolved="dark"] .admin-field select {
+    background-color: #1c2635;
+}
+
+html[data-theme-resolved="dark"] .admin-field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23aeb9c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html[data-theme-resolved="dark"] .admin-access thead th {
+    background: #141b28;
+}
+
+html[data-theme-resolved="dark"] .admin-access thead th.is-current {
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .admin-access th,
+html[data-theme-resolved="dark"] .admin-access td {
+    border-bottom-color: #283444;
+}
+
+html[data-theme-resolved="dark"] .admin-recent-item,
+html[data-theme-resolved="dark"] .admin-access-list li {
+    border-bottom-color: #263142;
+}
+
+html[data-theme-resolved="dark"] .admin-notice-icon {
+    background: #232f42;
+    color: #aeb9c6;
+}
+
+html[data-theme-resolved="dark"] .admin-donut-track {
+    stroke: #2a3648;
+}
+
+html[data-theme-resolved="dark"] .admin-chip.is-pending {
+    background: #4a3410;
+    color: #fcd34d;
+}
+
+html[data-theme-resolved="dark"] .admin-chip.is-enrolled,
+html[data-theme-resolved="dark"] .admin-chip.is-active {
+    background: #123324;
+    color: #6ee7a8;
+}
+
+html[data-theme-resolved="dark"] .admin-chip.is-cancelled {
+    background: #283342;
+    color: #aeb9c6;
+}
+
+html[data-theme-resolved="dark"] .admin-chip.is-inactive {
+    background: #3d2023;
+    color: #fca5a5;
+}
+
+html[data-theme-resolved="dark"] .admin-role-chip {
+    background: #283342;
+}
+
+html[data-theme-resolved="dark"] .admin-access-chip {
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .admin-message.is-success {
+    background: #123324;
+    border-color: #166534;
+    color: #86efac;
+}
+
+html[data-theme-resolved="dark"] .admin-message.is-info {
+    background: #202a3a;
+}
+
+html[data-theme-resolved="dark"] .field-error {
+    color: #fca5a5;
+}
+
+html[data-theme-resolved="dark"] .users-action-btn {
+    background: #1c2635;
+}
+
+html[data-theme-resolved="dark"] .users-action-btn:hover {
+    background: #232f42;
+}
+
+html[data-theme-resolved="dark"] .users-action-btn.is-danger {
+    border-color: #7f2d32;
+    color: #f0a0a3;
+}
+
+html[data-theme-resolved="dark"] .users-action-btn.is-danger:hover {
+    background: #3d2023;
+}
+
+html[data-theme-resolved="dark"] .admin-scrim {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+/* --- Seasonal surfaces: Christmas (layered over Light or Dark) -------- */
+/* Deep pine/teal with gold trim, inspired by the reference banner
+   (dark teal, gold lettering, holly reds) without copying its artwork.
+   Moving detail comes from the JS decor/snow layer (.seasonal-decor /
+   .seasonal-snow, settings.js), not a repeating dot tile. Gold
+   replaces the BCT red as the accent. Defined after the dark blocks
+   so equal-specificity rules here win in both site themes. */
+
+html[data-seasonal="christmas"] body.page-dashboard,
+html[data-seasonal="christmas"] body.admin-page {
+    background-color: #042825;
+}
+
+html[data-seasonal="christmas"] .dash-scrim,
+html[data-seasonal="christmas"] .admin-scrim {
+    background: rgba(2, 18, 16, 0.65);
+}
+
+/* Student surfaces */
+html[data-seasonal="christmas"] .dash-topbar {
+    background: linear-gradient(90deg, #04302b, #0a4a3f);
+    box-shadow: 0 4px 18px rgba(224, 163, 46, 0.25);
+}
+
+html[data-seasonal="christmas"] .dash-drawer {
+    background: #062f2c;
+}
+
+html[data-seasonal="christmas"] .dash-drawer-head {
+    background: #04302b;
+    border-bottom: 2px solid rgba(224, 163, 46, 0.55);
+}
+
+html[data-seasonal="christmas"] .dash-drawer-links a:hover,
+html[data-seasonal="christmas"] .dash-drawer-foot a:hover {
+    background: rgba(224, 163, 46, 0.14);
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .dash-drawer-links a[aria-current="page"] {
+    background: rgba(224, 163, 46, 0.18);
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .dash-drawer-foot {
+    border-top-color: #12463f;
+}
+
+html[data-seasonal="christmas"] .dash-drawer-foot a {
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .dash-date {
+    background: #0b3d38;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+html[data-seasonal="christmas"] .dash-card {
+    background: #0b3d38;
+    border: 1px solid #12463f;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+html[data-seasonal="christmas"] .dash-card-icon {
+    background: rgba(224, 163, 46, 0.16);
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .dash-profile-avatar {
+    background: #d99a26;
+    color: #231600;
+    box-shadow: 0 0 0 5px rgba(224, 163, 46, 0.18);
+}
+
+html[data-seasonal="christmas"] .dash-profile-details > div {
+    border-top-color: #12463f;
+}
+
+html[data-seasonal="christmas"] .dash-profile-details dt i {
+    color: #e8b34b;
+}
+
+html[data-seasonal="christmas"] .dash-link-tile {
+    background: #0d4740;
+    border-color: #176355;
+}
+
+html[data-seasonal="christmas"] .dash-link-tile:hover {
+    background: #12594e;
+    border-color: rgba(224, 163, 46, 0.6);
+}
+
+html[data-seasonal="christmas"] .dash-link-icon {
+    background: #d99a26;
+    color: #231600;
+}
+
+html[data-seasonal="christmas"] .dash-empty-icon {
+    background: rgba(224, 163, 46, 0.16);
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .dash-notification {
+    background: #0d4740;
+}
+
+html[data-seasonal="christmas"] .dash-notification-icon {
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .dash-footer {
+    color: #8fb3a4;
+}
+
+/* Admin surfaces */
+html[data-seasonal="christmas"] .admin-sidebar {
+    background: #06332e;
+    border-right-color: #12463f;
+}
+
+html[data-seasonal="christmas"] .admin-sidebar-card {
+    background: #031c1a;
+    border: 1px solid #176355;
+}
+
+html[data-seasonal="christmas"] .admin-sidebar-card .admin-avatar {
+    background: #d99a26;
+    color: #231600;
+}
+
+html[data-seasonal="christmas"] .admin-avatar {
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .admin-topbar {
+    background: #06332e;
+    border-bottom-color: #12463f;
+}
+
+html[data-seasonal="christmas"] .admin-search input:focus {
+    background: #0d4740;
+}
+
+html[data-seasonal="christmas"] .admin-icon-btn:hover {
+    background: #12594e;
+}
+
+html[data-seasonal="christmas"] .admin-logout-btn {
+    background: #0b3d38;
+    border-color: #176355;
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .admin-stat,
+html[data-seasonal="christmas"] .admin-card-panel,
+html[data-seasonal="christmas"] .admin-card {
+    background: #0b3d38;
+}
+
+html[data-seasonal="christmas"] .admin-btn {
+    color: #231600;
+    font-weight: 700;
+}
+
+html[data-seasonal="christmas"] .admin-nav-link:hover {
+    background: #0d4740;
+}
+
+html[data-seasonal="christmas"] .admin-nav-link.is-active {
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .admin-nav-link.is-active i {
+    color: #e8b34b;
+}
+
+html[data-seasonal="christmas"] .admin-field input,
+html[data-seasonal="christmas"] .admin-field select {
+    background-color: #0d4740;
+}
+
+html[data-seasonal="christmas"] .admin-field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23fff6df' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html[data-seasonal="christmas"] .admin-access thead th {
+    background: #062f2c;
+}
+
+html[data-seasonal="christmas"] .admin-access thead th.is-current {
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .admin-access th,
+html[data-seasonal="christmas"] .admin-access td {
+    border-bottom-color: #12463f;
+}
+
+html[data-seasonal="christmas"] .admin-recent-item,
+html[data-seasonal="christmas"] .admin-access-list li {
+    border-bottom-color: #0f423c;
+}
+
+html[data-seasonal="christmas"] .admin-notice-icon {
+    background: #0d4740;
+    color: #cfe0d4;
+}
+
+html[data-seasonal="christmas"] .admin-donut-track {
+    stroke: #12463f;
+}
+
+html[data-seasonal="christmas"] .admin-chip.is-pending {
+    background: #4a3410;
+    color: #fcd34d;
+}
+
+html[data-seasonal="christmas"] .admin-chip.is-enrolled,
+html[data-seasonal="christmas"] .admin-chip.is-active {
+    background: #123324;
+    color: #6ee7a8;
+}
+
+html[data-seasonal="christmas"] .admin-chip.is-cancelled {
+    background: #12463f;
+    color: #cfe0d4;
+}
+
+html[data-seasonal="christmas"] .admin-chip.is-inactive {
+    background: #3d2023;
+    color: #fca5a5;
+}
+
+html[data-seasonal="christmas"] .admin-role-chip {
+    background: #0d4740;
+}
+
+html[data-seasonal="christmas"] .admin-access-chip {
+    color: #ffd166;
+}
+
+html[data-seasonal="christmas"] .admin-message.is-success {
+    background: #123324;
+    border-color: #166534;
+    color: #86efac;
+}
+
+html[data-seasonal="christmas"] .admin-message.is-info {
+    background: #0d4740;
+}
+
+html[data-seasonal="christmas"] .field-error {
+    color: #fca5a5;
+}
+
+html[data-seasonal="christmas"] .users-action-btn {
+    background: #0d4740;
+}
+
+html[data-seasonal="christmas"] .users-action-btn:hover {
+    background: #12594e;
+}
+
+html[data-seasonal="christmas"] .users-action-btn.is-danger {
+    border-color: #9c3134;
+    color: #ffb3b6;
+}
+
+html[data-seasonal="christmas"] .users-action-btn.is-danger:hover {
+    background: #3d2023;
+}
+
+/* --- Seasonal decor layer + falling snow (built by settings.js) -------- */
+/* Christmas PNG motifs (bells, baubles, stocking — see
+   resources/images/Christmas) parked in the page margins, plus a
+   <canvas> snow layer.
+   Both are created only while Christmas resolves, so non-seasonal
+   visits pay nothing. Sway animates transform only (compositor-
+   friendly); html[data-motion="reduce"] kills it along with the
+   snow (JS also stops the canvas loop in that case). */
+
+.seasonal-decor,
+.seasonal-snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+
+.seasonal-decor {
+    z-index: 0;
+    overflow: hidden;
+}
+
+.seasonal-snow {
+    z-index: 0;
+    display: block;
+}
+
+/* Ornament 1/3 hang in front of the topbar garland (the one overlay
+   allowed over the chrome), so they sit in their own layer above
+   the topbars (z-index 30/40) but below the drawer (z-index 60). */
+.seasonal-decor-front {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Decor/snow are background dressing: keep them behind the page
+   content (visible in margins and card gaps) so motifs and flakes
+   never sit on top of text or tables. */
+html[data-seasonal="christmas"] .dash-main,
+html[data-seasonal="christmas"] .admin-main {
+    position: relative;
+    z-index: 1;
+}
+
+html:not([data-seasonal="christmas"]) .seasonal-decor,
+html:not([data-seasonal="christmas"]) .seasonal-decor-front,
+html:not([data-seasonal="christmas"]) .seasonal-snow,
+html[data-motion="reduce"] .seasonal-snow {
+    display: none;
+}
+
+.seasonal-decor-item {
+    position: absolute;
+    opacity: 0.95;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    transform-origin: top center;
+    animation: seasonal-sway 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes seasonal-sway {
+    from { transform: rotate(calc(var(--tilt, 0deg) - 2deg)); }
+    to { transform: rotate(calc(var(--tilt, 0deg) + 2deg)); }
+}
+
+/* Hanging baubles get a dashed gold string up to the topbar. */
+.seasonal-decor--ornament1::before,
+.seasonal-decor--ornament3::before,
+.seasonal-decor--ornament2::before,
+.seasonal-decor--ornament4::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    width: 2px;
+    height: var(--string, 28px);
+    margin-left: -1px;
+    background: repeating-linear-gradient(to bottom, #e8b34b 0 4px, transparent 4px 8px);
+}
+
+.seasonal-decor--bells {
+    --tilt: -4deg;
+    left: 62px;
+    top: 72px;
+    width: 98px;
+    height: 98px;
+    background-image: url(../images/Christmas/bell.png);
+}
+
+.seasonal-decor--ornament1 {
+    --tilt: 2deg;
+    --string: 6px;
+    right: 104px;
+    top: 60px;
+    width: 70px;
+    height: 70px;
+    background-image: url(../images/Christmas/ornament1.png);
+}
+
+.seasonal-decor--ornament3 {
+    --tilt: -2deg;
+    --string: 10px;
+    right: 36px;
+    top: 56px;
+    width: 58px;
+    height: 58px;
+    background-image: url(../images/Christmas/ornament3.png);
+}
+
+.seasonal-decor--ornament2 {
+    --tilt: 3deg;
+    --string: 20px;
+    right: 24px;
+    top: 43%;
+    width: 70px;
+    height: 70px;
+    background-image: url(../images/Christmas/ornament2.png);
+}
+
+.seasonal-decor--sock {
+    --tilt: 4deg;
+    left: 16px;
+    top: 41%;
+    width: 78px;
+    height: 78px;
+    background-image: url(../images/Christmas/sock1.png);
+}
+
+.seasonal-decor--bell2 {
+    --tilt: -2deg;
+    left: 22px;
+    bottom: 20px;
+    width: 108px;
+    height: 108px;
+    transform-origin: bottom center;
+    background-image: url(../images/Christmas/bell2.png);
+}
+
+.seasonal-decor--ornament4 {
+    --tilt: -3deg;
+    --string: 34px;
+    right: 102px;
+    bottom: 104px;
+    width: 64px;
+    height: 64px;
+    background-image: url(../images/Christmas/ornament4.png);
+}
+
+@media (max-width: 760px) {
+    .seasonal-decor--sock,
+    .seasonal-decor--ornament2,
+    .seasonal-decor--ornament4 {
+        display: none;
+    }
+
+    .seasonal-decor--bells {
+        left: 48px;
+        top: 62px;
+        width: 64px;
+        height: 64px;
+    }
+
+    .seasonal-decor--ornament1 {
+        right: 84px;
+        top: 54px;
+        width: 58px;
+        height: 58px;
+    }
+
+    .seasonal-decor--ornament3 {
+        right: 12px;
+        top: 66px;
+        width: 48px;
+        height: 48px;
+    }
+
+    .seasonal-decor--bell2 {
+        left: 10px;
+        bottom: 12px;
+        width: 74px;
+        height: 74px;
+    }
+}
+
+/* The top-right ornament pair hangs beside the student date pill
+   on wide windows; on narrower ones the pill reaches the edge, so
+   hide the pair (student only) rather than let them sit over it. */
+@media (max-width: 1479px) {
+    body.page-dashboard .seasonal-decor--ornament1,
+    body.page-dashboard .seasonal-decor--ornament3 {
+        display: none;
+    }
+}
+
+/* Garland trims on the fixed chrome (dot-garland along the topbar
+   hem and dotted trims down the drawer/sidebar edges). */
+html[data-seasonal="christmas"] .dash-topbar::after,
+html[data-seasonal="christmas"] .admin-topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -42px;
+    height: 80px;
+    pointer-events: none;
+    /* garland-seamless.png is Garland.png tiled with overlapping,
+       wrapped copies so the strand runs continuously with no gaps
+       at the repeat joins. Deliberately hangs below the topbar hem
+       (the one overlay allowed over the page). */
+    background-image: url(../images/Christmas/garland-seamless.png);
+    background-size: auto 80px;
+    background-position: center top;
+    background-repeat: repeat-x;
+}
+
+html[data-seasonal="christmas"] .admin-sidebar,
+html[data-seasonal="christmas"] .dash-drawer {
+    background-image:
+        radial-gradient(circle, rgba(255, 209, 102, 0.4) 2px, transparent 3px),
+        radial-gradient(circle, rgba(193, 39, 45, 0.45) 2px, transparent 3px);
+    background-size: 14px 54px, 14px 54px;
+    background-position: right 3px top 10px, right 3px top 37px;
+    background-repeat: repeat-y;
+}
+
+/* Motifs pinned to the chrome itself (the fixed decor layer sits
+   under the sidebar/drawer stacking contexts): bells low on the
+   panel and a stocking near the top, in the empty right-hand
+   margin of the nav. Same PNGs as the decor layer (cached). */
+html[data-seasonal="christmas"] .admin-sidebar::before,
+html[data-seasonal="christmas"] .dash-drawer::before {
+    content: "";
+    position: absolute;
+    right: 14px;
+    width: 52px;
+    height: 60px;
+    pointer-events: none;
+    background: url(../images/Christmas/bell2.png) no-repeat center / contain;
+}
+
+html[data-seasonal="christmas"] .admin-sidebar::before {
+    bottom: 136px;
+}
+
+html[data-seasonal="christmas"] .dash-drawer::before {
+    bottom: 84px;
+    width: 44px;
+    height: 52px;
+}
+
+html[data-seasonal="christmas"] .admin-sidebar::after,
+html[data-seasonal="christmas"] .dash-drawer::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    pointer-events: none;
+    transform: rotate(6deg);
+    background: url(../images/Christmas/sock1.png) no-repeat center / contain;
+}
+
+html[data-seasonal="christmas"] .admin-sidebar::after {
+    top: 118px;
+}
+
+html[data-seasonal="christmas"] .dash-drawer::after {
+    top: 92px;
+    width: 30px;
+    height: 30px;
+}
+
+/* Wreaths (Christmas PNGs): around the school seal and the avatars.
+   The frame span only exists to host the logo wreath; avatar wreaths
+   sit behind the avatar circle (negative z within its stacking
+   context) so the ring frames the face/initials. */
+.seasonal-logo-frame {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+html[data-seasonal="christmas"] .seasonal-logo-frame::after {
+    content: "";
+    position: absolute;
+    inset: -24%;
+    background: url(../images/Christmas/wreath_for_logo.png) center / contain no-repeat;
+    pointer-events: none;
+}
+
+/* Student seal sits flush with the viewport top; keep its wreath
+   inside the topbar height instead of the roomier sidebar fit. */
+html[data-seasonal="christmas"] .dash-topbar-school .seasonal-logo-frame::after {
+    inset: -14%;
+}
+
+html[data-seasonal="christmas"] .dash-profile-avatar,
+html[data-seasonal="christmas"] .admin-avatar {
+    position: relative;
+    z-index: 0;
+}
+
+html[data-seasonal="christmas"] .dash-profile-avatar::after,
+html[data-seasonal="christmas"] .admin-avatar::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    background: url(../images/Christmas/wreath_for_pfp.png) center / contain no-repeat;
+    pointer-events: none;
+}
+
+html[data-seasonal="christmas"] .dash-profile-avatar::after {
+    inset: -20%;
+}
+
+html[data-seasonal="christmas"] .admin-avatar::after {
+    inset: -24%;
+}

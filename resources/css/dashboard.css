@@ -120,6 +120,7 @@ body.page-dashboard {
     flex-direction: column;
     width: min(300px, 85vw);
     height: 100dvh;
+    overflow-y: auto;
     background: #fff;
     box-shadow: 12px 0 40px rgba(16, 24, 32, 0.25);
     transform: translateX(-105%);
