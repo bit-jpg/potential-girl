@@ -8,13 +8,14 @@
  */
 
 class Potato{
-    private static string $potato_dir = __DIR__ . '/misc/potatoes/';
+    private static string $potato_dir = __DIR__;
+    private static string $potatoes = '/misc/potatoes/';
     private static array $allowed_potatoes = ['image/jpeg', 'image/png'];
     public static function where_is_the_potatoes(){
-        return self::$potato_dir;
+        return dirname(self::$potato_dir,2).self::$potatoes;
     }
     private static function find_potatoes(): array{
-        $potato_files = scandir(self::$potato_dir);
+        $potato_files = scandir(self::where_is_the_potatoes());
         if ($potato_files === false) {
             return [];
         }
@@ -41,7 +42,7 @@ class Potato{
         if ($potatoes === []) {
             return null;
         }
-        return self::$potato_dir . $potatoes[random_int(0, count($potatoes)-1)];
+        return self::where_is_the_potatoes() . $potatoes[random_int(0, count($potatoes)-1)];
     }
 }
 
