@@ -1,19 +1,16 @@
-// Front-end behaviour shared by the login and registration pages:
-//   1. Background photo slideshow (paused for reduced-motion users)
-//   2. Animated page transitions for links marked data-transition
-//      (fetch the target page and swap its .panel-content, no reload)
-//   3. Show/hide password toggles
-//   4. Password-match check on the registration form's account step
-//      (the server re-validates everything; this is only early feedback)
-// Handlers use event delegation on `document`, so they keep working
-// after a transition swaps the panel contents.
+// Login/registration behaviour: background slideshow, animated
+// panel transitions, password toggles, and a password-match check.
+//
+// Delegation on document keeps handlers alive after transitions swap
+// .panel-content. The server re-validates passwords; the client
+// check is early feedback only.
 
 document.addEventListener("DOMContentLoaded", function () {
     const prefersReducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    // --- 1. Background slideshow (auto-advance every 5 seconds) ---
+    // Auto-advance; skipped entirely for reduced-motion users.
     const slides = document.querySelectorAll(".bg-slide");
     let currentSlide = 0;
 
@@ -29,7 +26,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let navigating = false;
 
-    // --- 2. Page transitions: fetch the target, swap .panel-content, push history ---
+    // Fetches url and swaps .panel-content, then syncs title/body
+    // class. Falls back to hard navigation if fetch/markup fails;
+    // pushHistory=false on popstate so Back does not re-push.
     async function swapPage(url, pushHistory) {
         const target = new URL(url, window.location.href);
         const content = document.querySelector(".panel-content");
@@ -81,6 +80,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    // Only unmodified primary clicks may hijack navigation;
+    // modified clicks keep native new-tab/window behaviour.
     function isPlainClick(event) {
         return (
             event.button === 0 &&
@@ -91,7 +92,6 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
-    // --- 3. Delegated clicks: password toggles, reset link, transition links ---
     document.addEventListener("click", function (event) {
         const toggle = event.target.closest(".toggle-password");
         if (toggle) {
@@ -127,12 +127,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // --- 4. Registration form submit: early password-match feedback ---
     document.addEventListener("submit", function (event) {
         if (event.target.id !== "registerForm") return;
 
-        // Going back a step (or clearing the form) should never be
-        // blocked by the password check.
+        // Back/clear submits must never be blocked by this check.
         if (event.submitter && (event.submitter.value === "back" || event.submitter.value === "clear")) return;
 
         const password = document.getElementById("regPassword");
@@ -145,7 +143,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Browser Back/Forward: swap the panel to the URL in the address bar.
     window.addEventListener("popstate", function () {
         swapPage(window.location.href, false);
     });

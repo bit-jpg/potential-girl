@@ -1,8 +1,6 @@
-// Main lobby (index.php) behaviour:
-//   1. Hamburger button opens/closes the navigation drawer
-//      (scrim click and Escape close it too).
-//   2. Placeholder quick links ("#", targets not built yet) are
-//      neutralised so they don't jump to the top of the page.
+// Lobby behaviour (index.php): navigation drawer and placeholders.
+// Placeholder "#" links are neutralised to avoid jumping to the top
+// until real targets exist; drawer aria/inert mirrors visual state.
 
 document.addEventListener("DOMContentLoaded", function () {
     const toggle = document.getElementById("menuToggle");
@@ -10,6 +8,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const drawer = document.getElementById("dashDrawer");
     const scrim = document.getElementById("dashScrim");
 
+    // Single source for drawer state: class, aria, inert, scrim,
+    // icon, and focus move together. inert is feature-checked for
+    // browsers without it, where aria-hidden alone leaves links live.
     function setDrawerOpen(open) {
         if (!drawer || !toggle) return;
         drawer.classList.toggle("is-open", open);
@@ -51,8 +52,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Quick Links whose pages don't exist yet point at "#": stop the
-    // jump-to-top until a real URL replaces the placeholder href.
+    // "#" placeholders jump to top; block them.
     document.addEventListener("click", function (event) {
         const placeholder = event.target.closest(".quick-link-placeholder");
         if (placeholder && placeholder.getAttribute("href") === "#") {

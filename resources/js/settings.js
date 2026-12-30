@@ -1,20 +1,11 @@
-// Shared site settings behaviour (student settings.php + admin
-// settings.php; every change applies live, nothing is submitted):
-//   1. Site theme: Light / Dark / System (follows the OS colour
-//      scheme, e.g. Windows light/dark mode, live when "System").
-//   2. Reduce motion (student page only): kills transitions/
-//      animations via html[data-motion="reduce"] (defaults to the
-//      OS preference).
-//   3. Seasonal theme: Off / Automatic / Manual. Automatic switches
-//      a theme on for its holiday window (Christmas: Dec 20-27);
-//      Manual keeps the chosen theme on all year. The resolved
-//      theme lands on <html> as data-seasonal.
-// Preferences persist per site in localStorage
-// ("bct-settings-student-v1" / "bct-settings-admin-v1" via the script
-// tag's data-settings-site), so the two sites stay independent; a
-// site with no key yet seeds from the legacy shared key. The <head>
-// init script (settings_panel.php) applies the same values before
-// first paint; this file keeps them in sync after.
+// Shared student/admin settings; every change applies live, with no submit.
+// Covers theme (System follows prefers-color-scheme), reduce motion, and
+// the seasonal theme, all reflected as data-* attributes on <html>.
+//
+// Prefs persist per site in localStorage (key from data-settings-site on
+// the script tag), so student and admin stay independent; a new site
+// seeds from the legacy shared key. settings_panel.php's head init must
+// apply prefs pre-paint; this file keeps them in sync afterwards.
 (function () {
     var currentScript = document.currentScript;
     var scriptSite = currentScript && currentScript.dataset ? currentScript.dataset.settingsSite : null;
@@ -44,6 +35,8 @@
         catch (e) { return {}; }
     }
 
+    // Seeds from the legacy shared key only when no per-site key
+    // exists, so student and admin prefs diverge after first save.
     function loadPrefs() {
         try {
             var saved = readStored(STORAGE_KEY);
@@ -57,16 +50,18 @@
             }
             if (SEASONAL_MODES.indexOf(saved.seasonalMode) !== -1) prefs.seasonalMode = saved.seasonalMode;
             if (SEASONAL_THEMES.indexOf(saved.seasonalTheme) !== -1) prefs.seasonalTheme = saved.seasonalTheme;
-        } catch (e) { /* keep defaults (system theme + OS motion + automatic seasonal) */ }
+        } catch (e) { /* keep defaults */ }
     }
 
+    // System resolves via prefers-color-scheme, which tracks the
+    // browser's appearance, not the OS, when the browser forces one.
     function resolveTheme() {
         if (prefs.theme === "dark") return "dark";
         if (prefs.theme === "light") return "light";
         return schemeQuery.matches ? "dark" : "light";
     }
 
-    // Christmas week: Dec 20-27 inclusive (local time).
+    // Christmas week is Dec 20-27 inclusive, local time.
     function isChristmasWeek(date) {
         return date.getMonth() === 11 && date.getDate() >= 20 && date.getDate() <= 27;
     }
@@ -77,6 +72,9 @@
         return isChristmasWeek(new Date()) ? "christmas" : "none";
     }
 
+    // Writes resolved values to <html> data-*; Christmas forces
+    // color-scheme: dark regardless of theme. persist also saves to
+    // this site's key, and storage failure keeps prefs page-scoped.
     function applyPrefs(persist) {
         var resolved = resolveTheme();
         var seasonal = resolveSeasonal();
@@ -91,7 +89,7 @@
             hasStoredMotion = true;
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-            } catch (e) { /* storage unavailable; preference lasts for this page */ }
+            } catch (e) { /* storage unavailable */ }
         }
         return resolved;
     }
@@ -109,14 +107,14 @@
             input.checked = input.value === prefs.seasonalMode;
         });
         document.querySelectorAll("[data-settings-seasonal-theme]").forEach(function (input) {
-            // The picker only applies in Manual mode; in Auto/Off the
-            // stored choice is kept but shown unselected + disabled.
+            // Manual only: in Auto/Off the stored pick is kept
+            // but shown disabled and unselected.
             input.disabled = prefs.seasonalMode !== "manual";
             input.checked = prefs.seasonalMode === "manual" && input.value === prefs.seasonalTheme;
         });
         document.querySelectorAll("[data-settings-theme-hint]").forEach(function (hint) {
             hint.textContent = prefs.theme === "system"
-                ? "Following your device (currently " + (resolved === "dark" ? "Dark" : "Light") + ")."
+                ? "Following your browser/device appearance (currently " + (resolved === "dark" ? "Dark" : "Light") + "). If that doesn't match Windows, set your browser's appearance to System/Device."
                 : (resolved === "dark" ? "Dark theme is on." : "Light theme is on.");
         });
         document.querySelectorAll("[data-settings-seasonal-hint]").forEach(function (hint) {
@@ -137,14 +135,10 @@
         });
     }
 
-    // --- Christmas decor + falling snow ----------------------------------
-    // Built lazily and only while Christmas resolves; removed again
-    // when it turns off, so other seasons/visits pay nothing. Snow is
-    // a single canvas (dpr capped at 1.5, ~40-110 flakes by viewport
-    // area, no shadowBlur), paused while the tab is hidden, and never
-    // started under Reduce Motion. Decor motifs are the PNGs in
-    // resources/images/Christmas, applied as CSS backgrounds in
-    // settings.css (.seasonal-decor--*), so no per-site paths here.
+    // Built lazily only while Christmas resolves, removed when off.
+    // Canvas caps cost: dpr ≤1.5, 38-110 flakes, no shadowBlur; paused
+    // on hidden tab, never started under Reduce Motion. Motifs are
+    // CSS backgrounds in settings.css (.seasonal-decor--*), not JS paths.
     var DECOR_ITEMS = ["bells", "ornament1", "ornament3", "ornament2", "sock", "bell2", "ornament4"];
 
     var decorEl = null;
@@ -159,9 +153,8 @@
         return resolveSeasonal() === "christmas" && !prefs.reduceMotion;
     }
 
-    // Ornament 1 and 3 hang from the topbar garland, in front of it,
-    // so they live in a separate front layer above the topbars
-    // (z-index in settings.css) instead of the background decor layer.
+    // ornament1/3 hang in front of the topbar garland, so they use a
+    // separate front layer (z-index in settings.css), not the back layer.
     var FRONT_DECOR_ITEMS = ["ornament1", "ornament3"];
     var frontDecorEl = null;
 
@@ -364,8 +357,9 @@
             });
         });
 
-        // "System" follows OS flips live; an unset reduce-motion
-        // preference keeps following the OS setting too.
+        // Live until an explicit choice is stored: System theme and
+        // unset reduce-motion both follow OS flips. addListener is
+        // the legacy fallback where addEventListener is absent.
         function onSystemChange() {
             if (prefs.theme === "system") { applyPrefs(false); syncControls(); }
         }

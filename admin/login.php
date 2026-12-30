@@ -3,31 +3,18 @@
 declare(strict_types=1);
 
 /*
- * Admin login (admin/login.php) — deliberately minimal, unlike the
- * student login (slideshow, animations, Font Awesome).
+ * Admin sign-in vs tbl_admin (Databases/inquiriesschoolportaldb.sql):
+ * username OR email, password_verify(), only status='active'.
+ * Roles super_admin|registrar|faculty|staff|accounting map via
+ * resources/php_scripts/admin_roles.php; inactive/session_version
+ * bump drops live sessions via admin_guard() there. Success stamps
+ * last_login, sets admin_* keys (≠ student keys), goes to index.php.
+ * Fields: adminUsername/adminPassword. Deliberately minimal UI.
  *
- * Authenticates against tbl_admin (see Databases/inquiriesschoolportaldb.sql):
- *   username / email   login identifier (either is accepted)
- *   password_hash      password_verify() against the typed password
- *   role               super_admin | registrar | faculty | staff |
- *                      accounting (stored in session; grants are mapped
- *                      in resources/php_scripts/admin_roles.php)
- *   status             only "active" accounts may sign in; suspending
- *                      an account (status='inactive') or bumping its
- *                      session_version drops live sessions — enforced
- *                      per-request by admin_guard() (admin_roles.php)
- *   last_login         stamped on every successful sign-in
- *
- * The dump seeds no admin rows, so create the first account by hand, e.g.:
+ * No seed rows shipped; create first account manually:
  *   php -r "echo password_hash('change-me', PASSWORD_DEFAULT);"
- *   INSERT INTO tbl_admin (lname, fname, contact_no, email, username,
- *                          password_hash, role, status)
- *   VALUES ('Doe', 'Admin', '09171234567', 'admin@school.edu', 'admin',
- *           '<hash from above>', 'super_admin', 'active');
- *
- * On success the admin is stored under admin_* session keys (separate from
- * the student keys in login.php / index.php) and sent to index.php here.
- * Field names: adminUsername / adminPassword.
+ *   INSERT INTO tbl_admin (lname,fname,contact_no,email,username,
+ *     password_hash,role,status) VALUES (..., '<hash>','super_admin','active');
  */
 
 session_set_cookie_params([
@@ -46,7 +33,6 @@ function e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-// Already signed in as an admin: skip the form.
 if (!empty($_SESSION['admin_id']) && is_numeric($_SESSION['admin_id'])) {
     header('Location: index.php');
     exit;
@@ -90,8 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$usernameInput, $usernameInput]);
             $rows = $stmt->fetchAll();
 
-            // A username could theoretically equal another admin's email,
-            // so verify the password against every matching row.
+            // Username may collide with another's email: verify all rows.
             $matched = null;
             foreach ($rows as $row) {
                 if (password_verify($password, $row['password_hash'])) {
@@ -104,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = 'This admin account is inactive. Please contact a super admin.';
             } elseif ($matched !== null) {
                 try {
-                    // Best effort: failing to stamp last_login must not block the login.
+                    // Best-effort: last_login failure must not block sign-in.
                     $update = db_connect()->prepare(
                         'UPDATE tbl_admin SET last_login = NOW() WHERE admin_id = ?'
                     );
@@ -135,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // One token per attempt: the re-rendered form gets a fresh one.
+    // Rotate token so replay of this POST fails.
     $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
 }
 ?>

@@ -3,47 +3,48 @@
 declare(strict_types=1);
 
 /*
- * Shared admin panel shell (sidebar, topbar, scripts) for pages in
- * admin/. Extracted from index.php so every module page renders the
- * same role-aware chrome. Callers must session_start() first and
- * require admin_roles.php before this file.
+ * Shared admin shell (sidebar/topbar/scripts) so module pages render
+ * identical role-aware chrome. Preconditions: session_start() first,
+ * admin_roles.php required before this file.
  *
- * Navigation is filtered by capability: an item only appears when the
- * signed-in role holds one of its caps (admin_can()); the null-cap
- * item (Dashboard) is shown to every role. Settings is deliberately
- * not a sidebar item — it is reached from the topbar gear only.
- * Items whose pages do not exist yet keep href="#" + .is-soon
- * ("coming soon"); admin_panel_scripts() stops those links from
- * navigating.
+ * Nav is capability-filtered (any-of caps via admin_can(); null caps
+ * = Dashboard, always shown). Settings is topbar-gear only, not a
+ * sidebar item. Missing pages keep href="#" + .is-soon; the script
+ * below blocks their navigation.
  *
- * The topbar also carries the settings gear (between the bell and
- * the signed-in user), linking to the shared settings page
- * (admin/settings.php, controls from settings_panel.php, behaviour
- * from settings.js, which admin_panel_scripts() loads). Panel pages
- * must additionally call settings_init_script() in <head> and load
- * settings.css after admin.css (see settings_panel.php).
+ * Gear links to admin/settings.php (controls: settings_panel.php;
+ * behaviour: settings.js via admin_panel_scripts()). Panel pages
+ * must also call settings_init_script() in <head> and load
+ * settings.css after admin.css. See settings_panel.php.
  */
 
 require_once __DIR__ . '/settings_panel.php';
 
-/** Escape a value for safe output (panel-local, avoids clashing with each page's e()). */
+/**
+ * Escape for output; panel-local name avoids clashing with pages' e().
+ * Casts mixed input to string first (ENT_QUOTES, UTF-8).
+ */
 function admin_panel_e(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
 /**
- * Sidebar items visible to a role. "caps" is an any-of capability list;
- * null means always visible (Dashboard).
+ * Sidebar items visible to $role (re-indexed list).
+ * "caps" is any-of via admin_can(); null = always visible (Dashboard).
  */
 function admin_nav_items(string $role): array
 {
+    // Only registrar has live enrollments.php yet; others keep
+    // the placeholder until their enrollment modules land.
+    $enrollmentHref = admin_can($role, 'enrollment.manage') ? 'enrollments.php' : '#';
+
     $candidates = [
         ['label' => 'Dashboard', 'icon' => 'fa-house', 'href' => 'index.php', 'caps' => null],
         ['label' => 'User accounts', 'icon' => 'fa-user-gear', 'href' => 'users.php', 'caps' => ['user_accounts.manage']],
         ['label' => 'Campuses & programs', 'icon' => 'fa-building-columns', 'href' => '#', 'caps' => ['campuses.view', 'campuses.manage']],
         ['label' => 'Terms & grading windows', 'icon' => 'fa-calendar-days', 'href' => '#', 'caps' => ['grading_windows.view', 'grading_windows.manage', 'terms.manage']],
-        ['label' => 'Enrollment & records', 'icon' => 'fa-clipboard-list', 'href' => '#', 'caps' => ['enrollment.manage', 'enrollment.intake', 'enrollment.class_roster', 'enrollment.view_billing', 'enrollment.approve_exceptions']],
+        ['label' => 'Enrollment & records', 'icon' => 'fa-clipboard-list', 'href' => $enrollmentHref, 'caps' => ['enrollment.manage', 'enrollment.intake', 'enrollment.class_roster', 'enrollment.view_billing', 'enrollment.approve_exceptions']],
         ['label' => 'Approvals queue', 'icon' => 'fa-list-check', 'href' => '#', 'caps' => ['approvals.review', 'grade_changes.prescreen', 'grade_changes.request']],
         ['label' => 'Term grades', 'icon' => 'fa-pen-to-square', 'href' => '#', 'caps' => ['term_grades.lock_verify', 'term_grades.assigned_classes', 'term_grades.override_logged', 'term_grades.encode']],
         ['label' => 'Tuition & fees', 'icon' => 'fa-file-invoice-dollar', 'href' => '#', 'caps' => ['tuition.manage', 'tuition.approve_waivers', 'tuition.view_status']],
@@ -66,7 +67,11 @@ function admin_nav_items(string $role): array
     }));
 }
 
-/** Sidebar markup (brand, role-filtered nav, signed-in identity card). $activeHref is highlighted. */
+/**
+ * Sidebar markup: brand, capability-filtered nav, identity card.
+ * $activeHref gets .is-active/aria-current on a matching href.
+ * Returns buffered HTML; does not echo.
+ */
 function admin_panel_sidebar(string $role, string $displayName, string $initials, string $username, string $activeHref = 'index.php'): string
 {
     ob_start();
@@ -110,7 +115,11 @@ function admin_panel_sidebar(string $role, string $displayName, string $initials
     return (string) ob_get_clean();
 }
 
-/** Topbar markup (menu button, sidebar search, pending badge, settings gear, user, logout). */
+/**
+ * Topbar markup: menu, search, pending bell, settings gear, user.
+ * Badge shows only for a positive-int $pendingCount (null hides it).
+ * Returns buffered HTML; does not echo.
+ */
 function admin_panel_topbar(string $displayName, string $initials, string $roleLabel, ?int $pendingCount): string
 {
     ob_start();
@@ -152,7 +161,11 @@ function admin_panel_topbar(string $displayName, string $initials, string $roleL
     return (string) ob_get_clean();
 }
 
-/** Drawer + sidebar-search behaviour shared by panel pages (plus the shared settings script). */
+/**
+ * Shared drawer/search script markup, plus admin settings.js.
+ * settings.js is filemtime-versioned (fallback 1) for cache
+ * busting; placeholder .is-soon links are blocked from navigating.
+ */
 function admin_panel_scripts(): string
 {
     $settingsScript = '<script data-settings-site="admin" src="../resources/js/settings.js?v='

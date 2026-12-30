@@ -1,23 +1,9 @@
-/* Shared site settings (student dashboard + admin panel). Loaded
-   AFTER dashboard.css / admin.css on both sites so the dark-theme
-   token overrides and hardcoded-surface overrides below win over the
-   light surfaces those files assume.
+/* Shared settings; load AFTER admin.css/dashboard.css so these win.
+   <html> attrs (settings_panel.php init, settings.js sync): dark =
+   data-theme-resolved, reduce = data-motion, christmas = data-seasonal.
 
-   The resolved theme/motion/seasonal live on <html> (set by the
-   <head> init script in settings_panel.php, then kept in sync by
-   settings.js):
-     data-theme-resolved="dark"  -> dark tokens + surface overrides
-     data-motion="reduce"        -> no transitions/animations at all
-     data-seasonal="christmas"   -> Christmas palette layered over
-                                    either site theme (defined last
-                                    so it wins over the dark block)
-
-   Student token names come from default.css (--ink, --ink-soft...),
-   admin ones from admin.css (--admin-ink, --admin-border-soft...);
-   both sets are redefined here because either stylesheet may be the
-   one loaded. --accent/--admin-accent stay the same in dark mode
-   (still fine as backgrounds); only their *text* uses are lightened
-   per-selector below, since --accent-dark is also a background. */
+   Both token sets redefined (default.css + admin.css; either may load).
+   Accent stays as bg - only text lightened per-selector. Seasonal last. */
 
 :root {
     color-scheme: light;
@@ -45,9 +31,8 @@ html[data-theme-resolved="dark"] {
     --field-bg: #202939;
     --field-border: #3d4c63;
 
-    /* Admin tokens (admin.css). --admin-panel-bg doubles as the page
-       background (body.admin-page), hence the explicit body override
-       further below; as a token it is the raised/inset surface. */
+    /* Admin tokens. --admin-panel-bg doubles as page bg
+       (body.admin-page) - hence the body override below. */
     --admin-accent-soft: #3d2326;
     --admin-ink: #edf2f7;
     --admin-ink-soft: #b4c0cd;
@@ -71,8 +56,7 @@ html[data-theme-resolved="dark"] {
     --settings-badge-ink: #ffffff;
 }
 
-/* Christmas seasonal palette: deep pine/teal surfaces, gold accents,
-   cream text. Applied over Light or Dark alike. */
+/* Christmas: deep pine/teal + gold over light or dark. */
 html[data-seasonal="christmas"] {
     color-scheme: dark;
 
@@ -112,7 +96,7 @@ html[data-seasonal="christmas"] {
     --settings-badge-ink: #231600;
 }
 
-/* --- Reduce motion ----------------------------------------------------- */
+/* Reduce motion */
 
 html[data-motion="reduce"] *,
 html[data-motion="reduce"] *::before,
@@ -122,7 +106,7 @@ html[data-motion="reduce"] *::after {
     scroll-behavior: auto !important;
 }
 
-/* --- Settings page (shared sections) ----------------------------------- */
+/* Settings page (shared sections) */
 
 .settings-page {
     display: grid;
@@ -184,7 +168,7 @@ html[data-motion="reduce"] *::after {
     color: var(--settings-ink-soft);
 }
 
-/* Theme options (Light / Dark / System) */
+/* Theme options: :has(input:checked) highlights the picked card. */
 .settings-options {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -304,7 +288,7 @@ html[data-motion="reduce"] *::after {
     outline-offset: 2px;
 }
 
-/* Seasonal theme picker (Christmas card; more themes slot in here) */
+/* Seasonal picker: Christmas card (more themes slot in here). */
 .settings-seasonal-picker-label {
     margin-top: 1.1rem;
 }
@@ -451,7 +435,7 @@ html[data-motion="reduce"] *::after {
 .seasonal-swatch--red { background: #c1272d; }
 .seasonal-swatch--cream { background: #fff3d6; }
 
-/* --- Dark surfaces: student lobby (dashboard.css hardcoded #fff ...) --- */
+/* Dark: dashboard.css hardcodes #fff surfaces - override here. */
 
 html[data-theme-resolved="dark"] body.page-dashboard {
     background: #10151e;
@@ -534,7 +518,7 @@ html[data-theme-resolved="dark"] .dash-footer {
     color: #8b98a9;
 }
 
-/* --- Dark surfaces: admin panel (admin.css hardcoded #fff ...) --------- */
+/* Dark: admin.css hardcodes #fff surfaces - override here. */
 
 html[data-theme-resolved="dark"] body.admin-page {
     background: #10151e;
@@ -544,8 +528,8 @@ html[data-theme-resolved="dark"] .admin-sidebar {
     background: #171f2b;
 }
 
-/* --admin-ink turns light in dark mode, so the identity card (which
-   uses it as its background) needs its own dark surface. */
+/* --admin-ink lightens in dark, but is this card's bg:
+   give it its own dark surface. */
 html[data-theme-resolved="dark"] .admin-sidebar-card {
     background: #0d1320;
     border: 1px solid var(--admin-border-soft);
@@ -555,8 +539,8 @@ html[data-theme-resolved="dark"] .admin-topbar {
     background: #171f2b;
 }
 
-/* Avatars sit on --admin-accent-soft; their dark-red initials need
-   lightening with the surface (sidebar-card avatar stays white). */
+/* Avatars sit on --admin-accent-soft: lighten initials too
+   (sidebar-card avatar stays white on accent bg). */
 html[data-theme-resolved="dark"] .admin-avatar {
     color: #f0a0a3;
 }
@@ -598,10 +582,13 @@ html[data-theme-resolved="dark"] .admin-nav-link.is-active i {
 }
 
 html[data-theme-resolved="dark"] .admin-field input,
-html[data-theme-resolved="dark"] .admin-field select {
+html[data-theme-resolved="dark"] .admin-field select,
+html[data-theme-resolved="dark"] .admin-field textarea,
+html[data-theme-resolved="dark"] .enroll-reason-input {
     background-color: #1c2635;
 }
 
+/* Recolour arrow (admin.css uses appearance:none + data-URI). */
 html[data-theme-resolved="dark"] .admin-field select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23aeb9c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
@@ -697,13 +684,9 @@ html[data-theme-resolved="dark"] .admin-scrim {
     background: rgba(0, 0, 0, 0.6);
 }
 
-/* --- Seasonal surfaces: Christmas (layered over Light or Dark) -------- */
-/* Deep pine/teal with gold trim, inspired by the reference banner
-   (dark teal, gold lettering, holly reds) without copying its artwork.
-   Moving detail comes from the JS decor/snow layer (.seasonal-decor /
-   .seasonal-snow, settings.js), not a repeating dot tile. Gold
-   replaces the BCT red as the accent. Defined after the dark blocks
-   so equal-specificity rules here win in both site themes. */
+/* Christmas surfaces: gold replaces the red accent. */
+/* Motion comes from the JS decor/snow below, not a dot tile.
+   Defined last: equal-specificity rules win over dark. */
 
 html[data-seasonal="christmas"] body.page-dashboard,
 html[data-seasonal="christmas"] body.admin-page {
@@ -874,7 +857,9 @@ html[data-seasonal="christmas"] .admin-nav-link.is-active i {
 }
 
 html[data-seasonal="christmas"] .admin-field input,
-html[data-seasonal="christmas"] .admin-field select {
+html[data-seasonal="christmas"] .admin-field select,
+html[data-seasonal="christmas"] .admin-field textarea,
+html[data-seasonal="christmas"] .enroll-reason-input {
     background-color: #0d4740;
 }
 
@@ -969,14 +954,9 @@ html[data-seasonal="christmas"] .users-action-btn.is-danger:hover {
     background: #3d2023;
 }
 
-/* --- Seasonal decor layer + falling snow (built by settings.js) -------- */
-/* Christmas PNG motifs (bells, baubles, stocking — see
-   resources/images/Christmas) parked in the page margins, plus a
-   <canvas> snow layer.
-   Both are created only while Christmas resolves, so non-seasonal
-   visits pay nothing. Sway animates transform only (compositor-
-   friendly); html[data-motion="reduce"] kills it along with the
-   snow (JS also stops the canvas loop in that case). */
+/* Decor + snow, built by settings.js. */
+/* PNG motifs + canvas snow, created only when christmas
+   resolves (no cost otherwise). Sway = transform only. */
 
 .seasonal-decor,
 .seasonal-snow {
@@ -995,9 +975,8 @@ html[data-seasonal="christmas"] .users-action-btn.is-danger:hover {
     display: block;
 }
 
-/* Ornament 1/3 hang in front of the topbar garland (the one overlay
-   allowed over the chrome), so they sit in their own layer above
-   the topbars (z-index 30/40) but below the drawer (z-index 60). */
+/* Front ornaments hang over the garland: above topbars
+   (z 30/40), below drawer (z 60). */
 .seasonal-decor-front {
     position: fixed;
     inset: 0;
@@ -1006,9 +985,7 @@ html[data-seasonal="christmas"] .users-action-btn.is-danger:hover {
     pointer-events: none;
 }
 
-/* Decor/snow are background dressing: keep them behind the page
-   content (visible in margins and card gaps) so motifs and flakes
-   never sit on top of text or tables. */
+/* Decor stays behind content (mains z-index 1): margins/gaps only. */
 html[data-seasonal="christmas"] .dash-main,
 html[data-seasonal="christmas"] .admin-main {
     position: relative;
@@ -1156,9 +1133,8 @@ html[data-motion="reduce"] .seasonal-snow {
     }
 }
 
-/* The top-right ornament pair hangs beside the student date pill
-   on wide windows; on narrower ones the pill reaches the edge, so
-   hide the pair (student only) rather than let them sit over it. */
+/* 1479px and below the date pill reaches the edge: hide this
+   pair (student only) rather than overlap it. */
 @media (max-width: 1479px) {
     body.page-dashboard .seasonal-decor--ornament1,
     body.page-dashboard .seasonal-decor--ornament3 {
@@ -1166,8 +1142,7 @@ html[data-motion="reduce"] .seasonal-snow {
     }
 }
 
-/* Garland trims on the fixed chrome (dot-garland along the topbar
-   hem and dotted trims down the drawer/sidebar edges). */
+/* Garland trims on fixed chrome. */
 html[data-seasonal="christmas"] .dash-topbar::after,
 html[data-seasonal="christmas"] .admin-topbar::after {
     content: "";
@@ -1177,10 +1152,8 @@ html[data-seasonal="christmas"] .admin-topbar::after {
     bottom: -42px;
     height: 80px;
     pointer-events: none;
-    /* garland-seamless.png is Garland.png tiled with overlapping,
-       wrapped copies so the strand runs continuously with no gaps
-       at the repeat joins. Deliberately hangs below the topbar hem
-       (the one overlay allowed over the page). */
+    /* Seamless tile (overlapping wraps, no joins); hangs
+       below the hem by design. */
     background-image: url(../images/Christmas/garland-seamless.png);
     background-size: auto 80px;
     background-position: center top;
@@ -1197,10 +1170,8 @@ html[data-seasonal="christmas"] .dash-drawer {
     background-repeat: repeat-y;
 }
 
-/* Motifs pinned to the chrome itself (the fixed decor layer sits
-   under the sidebar/drawer stacking contexts): bells low on the
-   panel and a stocking near the top, in the empty right-hand
-   margin of the nav. Same PNGs as the decor layer (cached). */
+/* Chrome-pinned motifs (decor layer sits under sidebar/
+   drawer stacking contexts); same PNGs, cached. */
 html[data-seasonal="christmas"] .admin-sidebar::before,
 html[data-seasonal="christmas"] .dash-drawer::before {
     content: "";
@@ -1244,10 +1215,8 @@ html[data-seasonal="christmas"] .dash-drawer::after {
     height: 30px;
 }
 
-/* Wreaths (Christmas PNGs): around the school seal and the avatars.
-   The frame span only exists to host the logo wreath; avatar wreaths
-   sit behind the avatar circle (negative z within its stacking
-   context) so the ring frames the face/initials. */
+/* Wreaths: frame span hosts logo wreath; avatar rings sit
+   behind the circle (z -1 in its stacking context). */
 .seasonal-logo-frame {
     position: relative;
     display: inline-flex;
@@ -1262,8 +1231,7 @@ html[data-seasonal="christmas"] .seasonal-logo-frame::after {
     pointer-events: none;
 }
 
-/* Student seal sits flush with the viewport top; keep its wreath
-   inside the topbar height instead of the roomier sidebar fit. */
+/* Topbar seal is flush-top: tighter wreath inset. */
 html[data-seasonal="christmas"] .dash-topbar-school .seasonal-logo-frame::after {
     inset: -14%;
 }

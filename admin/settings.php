@@ -3,15 +3,11 @@
 declare(strict_types=1);
 
 /*
- * Admin settings (admin/settings.php) — the page behind the topbar
- * settings gear (there is no sidebar Settings item). Preferences (site theme,
- * seasonal theme mode/theme) are this site's own, stored separately
- * from the student site's in localStorage; see
- * resources/php_scripts/settings_panel.php. No form is submitted:
- * settings.js applies every change live. The reduce-motion toggle
- * is omitted here (see settings_controls_markup()).
- *
- * Guarded by admin_guard() like every other panel page.
+ * Topbar-gear settings (no sidebar item), guarded by admin_guard().
+ * Theme/seasonal prefs are admin-site localStorage, separate from
+ * student site; see resources/php_scripts/settings_panel.php.
+ * No submit form: settings.js applies live. Reduce-motion toggle
+ * omitted here (settings_controls_markup(false)).
  */
 
 session_set_cookie_params([

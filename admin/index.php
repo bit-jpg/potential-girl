@@ -3,22 +3,14 @@
 declare(strict_types=1);
 
 /*
- * Admin panel (landing page for every admin role).
+ * Admin landing for all roles. admin_guard() (admin_roles.php)
+ * revalidates status/session_version vs tbl_admin per request, so
+ * suspension drops live sessions; separate from student lobby
+ * (../index.php, requires student_id).
  *
- * Guarded by admin_guard() (admin_roles.php): requires the admin_*
- * session keys set in login.php and revalidates status/session_version
- * against tbl_admin every request, so suspending an account drops its
- * live sessions. This is separate from the student lobby
- * (../index.php), which requires student_id.
- *
- * Role-aware shell: the sidebar only lists modules the signed-in role
- * can access (admin_can() in admin_roles.php); modules without pages
- * yet are shown as disabled "coming soon" placeholders, following the
- * student dashboard's convention. Widgets use real data only
- * (tbl_students / tbl_enroll / tbl_admin counts, recent enrollments,
- * role matrix + duties) and degrade to empty states or "—" when the
- * DB is down, matching the student lobby's fallback. Module pages
- * added later must gate on admin_can() + admin_guard().
+ * Sidebar filters via admin_can(); pageless modules are disabled
+ * placeholders. Widgets use real counts only, fall back to
+ * "—"/empty when DB down. New pages must call admin_guard()+admin_can().
  */
 
 session_set_cookie_params([
@@ -39,8 +31,6 @@ function e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-// Requires a valid admin session and revalidates it against the DB
-// (active? session_version unchanged?); redirects to login.php otherwise.
 admin_guard();
 
 $displayName = trim(implode(' ', array_filter([
@@ -61,11 +51,8 @@ if ($initials === '') {
     $initials = '?';
 }
 
-/** Current admin's role (tbl_admin.role); matrix + labels live in admin_roles.php. */
 $currentRole = (string) ($_SESSION['admin_role'] ?? '');
 $role = admin_role_label($currentRole);
-
-// Sidebar navigation (role-filtered) lives in admin_panel.php.
 
 /** Single COUNT query; null when the DB cannot answer ("—" in the UI). */
 function countRows(string $sql): ?int
@@ -78,6 +65,12 @@ function countRows(string $sql): ?int
     }
 }
 
+// Registrar card: pending promotions queue, not admin count.
+$isRegistrar = $currentRole === 'registrar';
+$applicantCount = $isRegistrar
+    ? countRows("SELECT COUNT(*) FROM tbl_student_accounts WHERE status = 'pending'")
+    : null;
+
 $stats = [
     ['label' => 'Registered students', 'caption' => 'Student records on file', 'icon' => 'fa-user-graduate',
      'value' => countRows('SELECT COUNT(*) FROM tbl_students')],
@@ -85,12 +78,15 @@ $stats = [
      'value' => countRows("SELECT COUNT(*) FROM tbl_enroll WHERE enrollment_status = 'pending'")],
     ['label' => 'Total enrollments', 'caption' => 'All enrollment records', 'icon' => 'fa-clipboard-list',
      'value' => countRows('SELECT COUNT(*) FROM tbl_enroll')],
-    ['label' => 'Active admin accounts', 'caption' => 'Across all admin roles', 'icon' => 'fa-user-gear',
-     'value' => countRows("SELECT COUNT(*) FROM tbl_admin WHERE status = 'active'")],
+    $isRegistrar
+        ? ['label' => 'Applicants awaiting review', 'caption' => 'Student accounts pending promotion', 'icon' => 'fa-user-check',
+           'value' => $applicantCount]
+        : ['label' => 'Active admin accounts', 'caption' => 'Across all admin roles', 'icon' => 'fa-user-gear',
+           'value' => countRows("SELECT COUNT(*) FROM tbl_admin WHERE status = 'active'")],
 ];
 $pendingCount = $stats[1]['value'];
 
-/** Latest enrollments for the recent-activity card ([] + flag when unavailable). */
+// [] + $recentUnavailable keep recent card renderable when DB down.
 $recentEnrollments = [];
 $recentUnavailable = false;
 try {
@@ -109,7 +105,7 @@ try {
     $recentUnavailable = true;
 }
 
-/** Enrollment counts by status for the donut (defaults keep the card renderable at zero/down). */
+// Defaults keep donut renderable at zero / DB down.
 $statusCounts = ['enrolled' => 0, 'pending' => 0, 'cancelled' => 0];
 try {
     $stmt = db_connect()->query('SELECT enrollment_status, COUNT(*) AS n FROM tbl_enroll GROUP BY enrollment_status');
@@ -141,7 +137,6 @@ foreach ($statusMeta as $status => $meta) {
     $accumulated += $length;
 }
 
-/** Modules this role has any access to (access-summary card). */
 $myModules = [];
 foreach (ADMIN_MODULES as $module => $moduleLabel) {
     $access = admin_access_label($currentRole, $module);
@@ -150,15 +145,18 @@ foreach (ADMIN_MODULES as $module => $moduleLabel) {
     }
 }
 
-/** Real-signal notices (no notifications table exists yet). */
+// TODO: notifications table; notices derived from live counts.
 $todayLabel = date('l, F j, Y');
 $notices = [
     ['icon' => 'fa-hourglass-half', 'title' => $pendingCount === null ? 'Pending enrollments unavailable' : $pendingCount . ' pending enrollment' . ($pendingCount === 1 ? '' : 's'),
      'sub' => 'Waiting to be processed in Enrollment & records'],
     ['icon' => 'fa-user-graduate', 'title' => $stats[0]['value'] === null ? 'Student count unavailable' : number_format($stats[0]['value']) . ' registered students',
      'sub' => 'Official student records on file'],
-    ['icon' => 'fa-user-gear', 'title' => $stats[3]['value'] === null ? 'Admin count unavailable' : number_format($stats[3]['value']) . ' active admin accounts',
-     'sub' => 'Super Admin, Registrar, Faculty, Staff, Accounting'],
+    $isRegistrar
+        ? ['icon' => 'fa-user-check', 'title' => $applicantCount === null ? 'Applicants queue unavailable' : number_format($applicantCount) . ' applicant' . ($applicantCount === 1 ? '' : 's') . ' awaiting promotion',
+           'sub' => 'Promote them in Enrollment & records']
+        : ['icon' => 'fa-user-gear', 'title' => $stats[3]['value'] === null ? 'Admin count unavailable' : number_format($stats[3]['value']) . ' active admin accounts',
+           'sub' => 'Super Admin, Registrar, Faculty, Staff, Accounting'],
 ];
 ?>
 <!doctype html>

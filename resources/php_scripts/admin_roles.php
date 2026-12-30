@@ -3,59 +3,37 @@
 declare(strict_types=1);
 
 /*
- * Admin roles and permissions — the single source of truth.
+ * Single source of truth: ADMIN_PERMISSIONS (label = UI wording,
+ * capabilities = grants checked via admin_can(); umbrella caps kept
+ * alongside granular ones so existing checks still work) plus
+ * ADMIN_ROLE_DUTIES for the dashboard. Gate pages on capabilities,
+ * not role names. Unknown roles get no capabilities — least
+ * privilege, so a mistyped/legacy role cannot widen access.
  *
- * Roles (tbl_admin.role enum): super_admin, registrar, faculty, staff,
- * accounting. The matrix below is the agreed module/access table;
- * "label" is that table's wording shown in the UI, "capabilities" are
- * the machine-checkable grants behind it. ADMIN_ROLE_DUTIES holds the
- * detailed responsibilities behind each role (shown on the dashboard).
- * The original umbrella capabilities (e.g. enrollment.manage) are kept
- * alongside the granular ones so existing checks keep working.
+ * Scope is specified but NOT stored: spec binds admins to campus +
+ * 'shs'/'college' (super_admin unscoped; faculty also own assignments
+ * only), but tbl_admin has no scope columns and no campus/department
+ * tables yet, so enforcement waits for them; scoped caps
+ * (audit_logs.view_own_*, term_grades.assigned_classes) already avoid
+ * blanket grants. Guardrails: audit log append-only (actor/role/
+ * campus/record/action, old/new JSON, reason for overrides; no
+ * UPDATE/DELETE even for super_admin); no hard deletes of academic/
+ * payment history (status flags, DECIMAL(12,2), reversal/adjustment
+ * rows); overrides via approval queue only, applied transactionally
+ * with an audit entry — never silent edits.
  *
- * Future admin pages must gate on capabilities, e.g.:
- *   require_once __DIR__ . '/../../resources/php_scripts/admin_roles.php';
- *   if (!admin_can((string) ($_SESSION['admin_role'] ?? ''), 'enrollment.manage')) {
- *       http_response_code(403);
- *       exit('You do not have access to this page.');
- *   }
- *
- * Scope (campus + department) — NOT YET STORED: the detailed spec binds
- * every admin to a campus and a level/department ('shs' or 'college';
- * registrar/faculty/staff/accounting audit and record access are
- * filtered to that scope, faculty rows additionally to their own
- * assignments, super_admin unscoped). tbl_admin has no scope columns
- * and there are no campus/department tables yet, so scope enforcement
- * starts when those tables exist; the scoped capabilities below
- * (audit_logs.view_own_*, term_grades.assigned_classes) already keep
- * the distinction instead of granting blanket access.
- *
- * Hard guardrails for every module built on these roles:
- *  - Append-only audit log (actor, role, campus, table/record, action,
- *    old/new values as JSON, required reason for overrides); no UPDATE
- *    or DELETE routes on it, even for super_admin.
- *  - No hard deletes on academic/payment history: status flags
- *    (dropped, voided, cancelled, archived) instead, money as
- *    DECIMAL(12,2), corrections as new reversal/adjustment rows.
- *  - Overrides go through an approval queue (pending/approved/
- *    rejected), never silent edits; approving writes the change in a
- *    transaction plus an audit entry.
- *  - No self-demotion and never delete/deactivate the last active
- *    super_admin (enforce in the future user-management pages).
- *
- * Session invalidation: tbl_admin.status='inactive' is the spec's
- * is_active=0; bumping session_version (with status) forces the
- * account's active sessions out on their next request via
- * admin_guard() below. login.php stores the version in the session.
- *
- * Unknown roles get no capabilities (least privilege) so a mistyped or
- * legacy role value can never accidentally widen access.
+ * Future user management: no self-demotion, never delete/deactivate
+ * the last active super_admin. admin_guard() revalidates
+ * status='active' + session_version per request (bumping version,
+ * with status, forces logout next request; login.php stores it in
+ * session) and refreshes role from DB; DB down degrades to the
+ * session check (logged).
  */
 
-/** All admin roles, in display order. */
+/** tbl_admin.role enum values, in display order. */
 const ADMIN_ROLES = ['super_admin', 'registrar', 'faculty', 'staff', 'accounting'];
 
-/** tbl_admin.role value -> human-readable label. */
+/** tbl_admin.role -> UI label. */
 const ADMIN_ROLE_LABELS = [
     'super_admin' => 'Super Admin',
     'registrar' => 'Registrar',
@@ -64,10 +42,10 @@ const ADMIN_ROLE_LABELS = [
     'accounting' => 'Accounting',
 ];
 
-/** Levels/departments an admin can be scoped to (see header note). */
+/** Future scope levels; not stored yet (see header). */
 const ADMIN_DEPARTMENTS = ['shs', 'college'];
 
-/** One-line role summary for the dashboard welcome subtitle. */
+/** Dashboard welcome-subtitle text per role. */
 const ADMIN_ROLE_TAGLINES = [
     'super_admin' => 'System-wide oversight across campuses, departments, terms, and exception approvals.',
     'registrar' => 'Admissions, enrollment and sectioning, class lists, grade locking, and official documents.',
@@ -76,7 +54,7 @@ const ADMIN_ROLE_TAGLINES = [
     'accounting' => 'Fee tables, assessments, payments and receipts, and financial clearance flags.',
 ];
 
-/** Module key -> display name (matrix rows, in order). */
+/** Module key -> display name, in matrix row order. */
 const ADMIN_MODULES = [
     'user_accounts' => 'User accounts & roles',
     'campuses' => 'Campuses, programs & terms',
@@ -90,10 +68,10 @@ const ADMIN_MODULES = [
 ];
 
 /**
- * Access matrix: module => role => label + capabilities.
- * A missing role entry means "None" (no capabilities).
- * 'approvals' and 'reports' have no matrix row: they are oversight
- * functions spanning modules, checkable via admin_can() only.
+ * Access matrix, module => role => label + capabilities: the
+ * capability source of truth. Missing role/module = "None".
+ * 'approvals'/'reports' have no ADMIN_MODULES row (cross-module
+ * oversight, checked via admin_can() only).
  */
 const ADMIN_PERMISSIONS = [
     'user_accounts' => [
@@ -207,8 +185,8 @@ const ADMIN_PERMISSIONS = [
 ];
 
 /**
- * Detailed responsibilities per role (condensed from the in-depth role
- * spec), shown on the admin dashboard. Unknown roles have none.
+ * Per-role responsibilities condensed from the role spec, shown on
+ * the dashboard. Unknown roles have none ([] via admin_role_duties()).
  */
 const ADMIN_ROLE_DUTIES = [
     'super_admin' => [
@@ -253,32 +231,45 @@ const ADMIN_ROLE_DUTIES = [
     ],
 ];
 
-/** Session keys belonging to the admin login (see admin/login.php). */
+/** Admin login session keys (admin/login.php). */
 const ADMIN_SESSION_KEYS = [
     'admin_id', 'admin_username', 'admin_email', 'admin_role', 'admin_fname',
     'admin_mname', 'admin_lname', 'admin_suffix', 'admin_session_version',
     'admin_csrf_token',
 ];
 
-/** Human label for a role value; unknown values are prettified, never assumed to be a real role. */
+/**
+ * Human label for a role.
+ * Unknown values are prettified, never assumed to be a real role
+ * (they grant no capabilities via admin_can()).
+ */
 function admin_role_label(string $role): string
 {
     return ADMIN_ROLE_LABELS[$role] ?? ucwords(str_replace('_', ' ', $role));
 }
 
-/** Matrix cell for one module + role, or null when the role has no access ("None"). */
+/**
+ * Matrix cell for one module + role.
+ * Null when the role has no access ("None" in the UI).
+ */
 function admin_module_access(string $role, string $module): ?array
 {
     return ADMIN_PERMISSIONS[$module][$role] ?? null;
 }
 
-/** Display label for one module + role ("None" when there is no access). */
+/**
+ * Display label for one module + role.
+ * "None" when the role has no matrix entry for it.
+ */
 function admin_access_label(string $role, string $module): string
 {
     return admin_module_access($role, $module)['label'] ?? 'None';
 }
 
-/** Every capability granted to a role across all modules ([] for unknown roles). */
+/**
+ * Every capability granted to a role, across all modules.
+ * [] for unknown roles (least privilege; see header).
+ */
 function admin_capabilities(string $role): array
 {
     $capabilities = [];
@@ -291,25 +282,37 @@ function admin_capabilities(string $role): array
     return $capabilities;
 }
 
-/** True when the role holds the given capability (e.g. 'enrollment.manage'). */
+/**
+ * True when $role holds $capability (e.g. 'enrollment.manage').
+ * Gate pages on this, not on role names (see header).
+ */
 function admin_can(string $role, string $capability): bool
 {
     return in_array($capability, admin_capabilities($role), true);
 }
 
-/** Detailed responsibility bullets for a role ([] for unknown roles). */
+/**
+ * Responsibility bullets for a role (dashboard).
+ * [] for unknown roles.
+ */
 function admin_role_duties(string $role): array
 {
     return ADMIN_ROLE_DUTIES[$role] ?? [];
 }
 
-/** Welcome-subtitle tagline for a role (generic fallback for unknown roles). */
+/**
+ * Welcome-subtitle tagline for a role.
+ * Generic fallback for unknown roles.
+ */
 function admin_role_tagline(string $role): string
 {
     return ADMIN_ROLE_TAGLINES[$role] ?? 'Signed in to the admin panel.';
 }
 
-/** Clears every admin_* session key (leaves any student login untouched). */
+/**
+ * Clear every admin_* session key (ADMIN_SESSION_KEYS).
+ * Leaves any student login and other session data untouched.
+ */
 function admin_clear_session(): void
 {
     foreach (ADMIN_SESSION_KEYS as $key) {
@@ -318,18 +321,14 @@ function admin_clear_session(): void
 }
 
 /**
- * Per-request admin guard for pages in admin/: call after
- * session_start() and after dbconn.php is loaded; exits via redirect
- * when there is no valid admin session.
- *
- * Revalidates against tbl_admin on every call: the account must still
- * exist and be active, and its session_version must match the one
- * stored at login — suspending an account or bumping its version
- * therefore drops its live sessions immediately. The session role is
- * refreshed from the DB so role changes take effect without re-login.
- * If the DB cannot be reached the request is allowed (session still
- * checked) and the failure logged, matching the student lobby's
- * degrade-to-session behaviour.
+ * Per-request guard for admin/ pages; call after session_start()
+ * and dbconn.php. Redirects to login.php (exit) with no valid
+ * admin session, clearing admin keys when the DB rejects it.
+ * Revalidates status='active' + session_version each call, so
+ * suspending or bumping session_version drops live sessions;
+ * refreshes session role from DB (no re-login needed for changes).
+ * DB unreachable: allow (session already checked), log failure —
+ * degrade-to-session, matching student_guard().
  */
 function admin_guard(): void
 {

@@ -3,25 +3,16 @@
 declare(strict_types=1);
 
 /*
- * User accounts (admin/users.php) — super_admin only.
+ * User accounts (super_admin only, user_accounts.manage): list
+ * tbl_admin, create roles via password_hash(), suspend/reactivate.
+ * Suspend = status 'inactive' + session_version+1, so admin_guard()
+ * (admin_roles.php) drops live sessions next request.
+ * Guardrails: no self-suspend; last active super_admin locked.
  *
- * Lists every admin-panel employee (tbl_admin) with name, role,
- * contact, status, and last login; creates accounts for the other
- * admin roles (passwords stored via password_hash(), never plain
- * text); and suspends/reactivates accounts. Suspending flips
- * status to 'inactive' AND bumps session_version, so the account's
- * live sessions drop on their next request via admin_guard()
- * (admin_roles.php).
- *
- * Guardrails from the roles spec enforced here:
- *  - You cannot suspend your own account.
- *  - The last active super_admin cannot be suspended.
- * Every create/suspend/reactivate is written to the error log for
- * now; the append-only audit_logs table lands with the audit module.
- * Campus/department scope assignment is not offered yet — tbl_admin
- * has no scope columns (see admin_roles.php header).
- *
- * Gated on the user_accounts.manage capability, i.e. super_admin.
+ * TODO: append-only audit_logs (audit module) replaces error_log
+ *   for create/suspend/reactivate.
+ * TODO: campus/dept scope columns on tbl_admin (admin_roles.php)
+ *   before offering scope assignment here.
  */
 
 session_set_cookie_params([
@@ -69,7 +60,6 @@ if (empty($_SESSION['admin_csrf_token']) || !is_string($_SESSION['admin_csrf_tok
     $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
 }
 
-/** Character length, multibyte-aware when the mbstring extension is available. */
 $textLen = static fn (string $value): int => function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
 
 /** Pending-enrollment count for the topbar badge; null when the DB cannot answer. */
@@ -84,7 +74,7 @@ function countRows(string $sql): ?int
 }
 $pendingCount = countRows("SELECT COUNT(*) FROM tbl_enroll WHERE enrollment_status = 'pending'");
 
-/** Bind an empty optional value as a real SQL NULL ('' breaks nullable unique/check handling). */
+/** Bind '' as SQL NULL (breaks nullable unique/check). */
 function bindNullable(PDOStatement $stmt, string $name, ?string $value): void
 {
     if ($value === null || $value === '') {
@@ -94,7 +84,6 @@ function bindNullable(PDOStatement $stmt, string $name, ?string $value): void
     }
 }
 
-/** Uniqueness probe ("SELECT 1 ..."): true if a matching admin row exists. */
 function adminValueExists(string $sql, string $param): bool
 {
     $stmt = db_connect()->prepare($sql);
@@ -249,7 +238,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
                 exit;
             } catch (PDOException $insertError) {
                 if ((string) $insertError->getCode() === '23000') {
-                    // Unique key raced with another creation.
+                    // Unique-key race with concurrent create.
                     $message = $insertError->getMessage();
                     if (str_contains($message, 'email')) {
                         $errors['email'] = 'This email address is already in use.';
@@ -271,11 +260,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         $generalError = 'Unknown action. Please try again.';
     }
 
-    // One token per attempt: the re-rendered forms get a fresh one.
+    // Rotate token so replay of this POST fails.
     $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Employee list (super_admin only — never fetched for other roles).
+// Never fetched for other roles (permission boundary).
 $employees = [];
 $employeesUnavailable = false;
 $roleCounts = array_fill_keys(ADMIN_ROLES, 0);
@@ -303,7 +292,6 @@ if ($canManage) {
     }
 }
 
-// Render helpers (same pattern as register.php).
 $val = static fn (string $field): string => e($form[$field] ?? '');
 $fieldError = static function (string $field) use ($errors): string {
     if (!isset($errors[$field])) {
@@ -552,7 +540,6 @@ $describedBy = static fn (string $field): string => isset($errors[$field]) ? ' a
 
     <?= admin_panel_scripts() ?>
     <script>
-        // Employee list filter (name / username / email / role).
         (function () {
             var input = document.getElementById('employeeSearch');
             var table = document.getElementById('employeesTable');

@@ -1,9 +1,5 @@
-/* Main stylesheet for the login + registration pages.
-   Load order on every page: default.css (theme variables) ->
-   this file -> overrides.css -> animations.css. Page layouts are
-   scoped by body classes (.page-login / .page-register). Sizes use
-   clamp() with vh/vw so the panel scales fluidly with the window;
-   the panel scrolls internally if content ever exceeds the viewport. */
+/* Login + register. Load: default.css -> this -> overrides.css ->
+   animations.css. Scoped by .page-login/.page-register. */
 
 .visually-hidden {
     position: absolute;
@@ -17,7 +13,7 @@
     border: 0;
 }
 
-/* Rotating full-screen background photos (slides defined in markup, cycled by script.js). */
+/* Slides cycled by script.js (.active class). */
 .bg-slideshow {
     position: fixed;
     inset: 0;
@@ -63,7 +59,6 @@
     z-index: 1;
 }
 
-/* Full-viewport stage that centers the panel. */
 .login-stage {
     position: relative;
     z-index: 2;
@@ -77,8 +72,7 @@
     overflow: hidden;
 }
 
-/* The card itself: scrolls internally when content is taller than the
-   viewport; .panel-content's auto margins center it safely. */
+/* Scrolls internally; .panel-content auto margins center it. */
 .login-panel {
     position: relative;
     z-index: 2;
@@ -92,9 +86,6 @@
     align-items: center;
     justify-content: flex-start;
     padding: clamp(18px, 3.2vh, 40px) clamp(20px, 4vw, 52px);
-    /* Scroll instead of clipping when the content is taller than the
-       viewport; .panel-content uses auto margins (below) so it stays
-       centered when it fits and top-aligned/scrollable when it doesn't. */
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
@@ -102,9 +93,7 @@
     transition: max-width 0.55s cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
-/* Themed scrollbar (panel scroll + page scroll on small screens):
-   transparent track so the panel color shows through, thin rounded
-   thumb in the accent color, and no arrow buttons. */
+/* Themed scrollbar: transparent track, accent thumb, no arrows. */
 .login-panel::-webkit-scrollbar,
 html::-webkit-scrollbar {
     width: 8px;
@@ -148,8 +137,7 @@ body.page-register .login-panel {
 .panel-content {
     width: 100%;
     max-width: 470px;
-    /* Safe centering inside the scrolling panel: auto margins absorb
-       free space, and collapse to 0 (top-aligned) when overflowing. */
+    /* Auto margins: centered when it fits, top-aligned on overflow. */
     margin-top: auto;
     margin-bottom: auto;
     display: flex;
@@ -161,6 +149,7 @@ body.page-register .login-panel {
 }
 
 
+/* script.js toggles is-leaving/is-entering on page transitions. */
 .panel-content.is-leaving {
     opacity: 0;
     transform: translateY(-8px) scale(0.985);
@@ -173,7 +162,6 @@ body.page-register .login-panel {
     pointer-events: none;
 }
 
-/* Circular school seal shown on the login page. */
 .seal-badge {
     display: block;
     width: clamp(76px, 12vh, 130px);
@@ -442,7 +430,6 @@ body.page-register .panel-content {
     max-width: 100%;
 }
 
-/* Registration header: seal + school name. */
 .register-header {
     width: 100%;
     display: flex;
@@ -631,7 +618,7 @@ body.page-register .panel-content {
     text-decoration: underline;
 }
 
-/* Success/error message panels (also used for wizard form alerts). */
+/* Result boxes (also wizard alerts). */
 .result-box {
     max-width: 470px;
     margin: clamp(14px, 2.6vh, 30px) auto 0;
@@ -665,9 +652,8 @@ body.page-register .panel-content {
     margin-bottom: 0.6rem;
 }
 
-/* --- Registration wizard (register.php) --- */
+/* Registration wizard (register.php) */
 
-/* Wizard progress indicator at the top of the form. */
 .register-stepper {
     display: flex;
     width: 100%;
@@ -861,8 +847,6 @@ body.page-register .panel-content {
 .form-alert {
     width: 100%;
     max-width: 600px;
-    /* Raised slightly and given clear space below so it doesn't sit
-       right on top of the step heading. */
     margin-top: clamp(8px, 1.6vh, 16px);
     margin-bottom: clamp(16px, 3vh, 28px);
 }
@@ -899,10 +883,8 @@ body.page-register .panel-content {
     overflow-wrap: anywhere;
 }
 
-/* Keep the wizard compact enough to fit typical viewports: cap the
-   vh-based heights that otherwise grow with window height. The panel
-   still scrolls (above) if an error-filled step ever exceeds the
-   viewport, so nothing is ever clipped. */
+/* Cap vh heights to fit typical viewports; panel still
+   scrolls internally if a step ever overflows. */
 body.page-register .register-seal {
     width: clamp(48px, 8vh, 84px);
 }

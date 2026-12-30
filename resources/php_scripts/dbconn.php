@@ -3,24 +3,20 @@
 declare(strict_types=1);
 
 /**
- * Returns a shared PDO connection to the school portal database.
- *
- * Connection settings can be overridden with the DB_HOST, DB_PORT,
- * DB_NAME, DB_USER and DB_PASS environment variables; the defaults match
- * a stock XAMPP install. Nothing is echoed, so this file is safe to
- * include from any page. A PDOException is thrown if the database
- * cannot be reached.
+ * Shared PDO connection, reused for the whole request (static).
+ * Env overrides DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS; defaults
+ * suit stock XAMPP. Echoes nothing, safe to include anywhere.
+ * Throws PDOException if unreachable; native prepares, exceptions
+ * on error, assoc fetch by default.
  */
 function db_connect(): PDO
 {
     static $pdo = null;
 
-    // Reuse a single connection for the whole request.
     if ($pdo instanceof PDO) {
         return $pdo;
     }
 
-    // Connection settings (defaults suit stock XAMPP; override via environment variables).
     $host = getenv('DB_HOST') ?: 'localhost';
     $port = getenv('DB_PORT') ?: '3306';
     $dbname = getenv('DB_NAME') ?: 'inquiriesschoolportaldb';

@@ -13,29 +13,17 @@ session_start();
 require_once __DIR__ . '/resources/php_scripts/dbconn.php';
 
 /*
- * Step-by-step registration wizard (this file renders the form AND
- * handles every submission).
+ * Registration wizard: this file renders and handles every step.
+ * Steps 1-3 collect student/contact/account into
+ * $_SESSION['reg_data']; each POST validates its step first.
+ * Step 4 is review-only. Field names double as column names.
  *
- * Step 1 - Student information  (tbl_students: id_no, fname, mname, lname, suffix)
- * Step 2 - Contact details      (tbl_students: birth_date, contact_no, email)
- * Step 3 - Account              (tbl_student_accounts: username, password)
- * Step 4 - Review and confirm   (both rows inserted in one transaction)
- *
- * How it flows:
- *  - GET renders the current step from session state.
- *  - POST (action = next / back / clear / confirm) validates that step,
- *    stores the values in $_SESSION['reg_data'], then moves on.
- *  - Confirm writes to the database and redirects (Post/Redirect/Get)
- *    to a one-time success message, so refreshing never resubmits.
- *
- * Notes for maintainers:
- *  - Form field names intentionally match the database column names.
- *  - Progress lives in the session; the password is only ever stored
- *    as a hash, never in plain text.
- *  - Every POST must carry the session CSRF token (see "Wizard state").
+ * Confirm inserts both rows in one transaction, then PRG-redirects
+ * to a one-time flash (refresh can't resubmit). Every POST needs
+ * the session CSRF token; the password is kept only as a hash.
  */
 
-// Step metadata: full title for the step heading, short label for the stepper.
+// Stepper labels: full heading vs short label.
 const REG_STEPS = [
     1 => ['title' => 'Student Information', 'short' => 'Student info'],
     2 => ['title' => 'Contact Details', 'short' => 'Contact'],
@@ -43,29 +31,31 @@ const REG_STEPS = [
     4 => ['title' => 'Review & Confirm', 'short' => 'Review'],
 ];
 
-// Which input fields belong to each step (Step 4 is review-only: no inputs).
+// Fields per step; step 4 is review-only (no inputs).
 const REG_STEP_FIELDS = [
     1 => ['id_no', 'fname', 'mname', 'lname', 'suffix'],
     2 => ['birth_date', 'contact_no', 'email'],
     3 => ['username'],
 ];
 
-// Allowed suffix values; '' means "none selected" and is stored as NULL.
+// '' = none selected; stored as NULL (see bindNullable).
 const REG_SUFFIXES = ['', 'Jr.', 'Sr.', 'II', 'III', 'IV'];
 
-/** Escape a value for safe output in HTML text and attributes. */
 function e(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-/** Character length, multibyte-aware when the mbstring extension is available. */
+/** Multibyte-aware length; strlen fallback if mbstring absent. */
 function textLen(string $value): int
 {
     return function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
 }
 
-/** Uniqueness probe ("SELECT 1 ..."): true if a matching row exists. Throws PDOException if the DB is unreachable; callers catch it. */
+/**
+ * Uniqueness probe. Throws PDOException when DB is down;
+ * callers must catch (validation then reports unavailable).
+ */
 function rowExists(string $sql, string $param): bool
 {
     $stmt = db_connect()->prepare($sql);
@@ -74,7 +64,7 @@ function rowExists(string $sql, string $param): bool
     return $stmt->fetchColumn() !== false;
 }
 
-/** Step 1: student ID + name. Returns field => error message ([] = valid). */
+/** Step 1: ID + names. Returns field => error ([] = valid). */
 function validateStep1(array $in): array
 {
     $errors = [];
@@ -112,7 +102,7 @@ function validateStep1(array $in): array
     return $errors;
 }
 
-/** Step 2: birth date + contact number + optional email. */
+/** Step 2: birth date, contact, optional email. */
 function validateStep2(array $in): array
 {
     $errors = [];
@@ -150,7 +140,7 @@ function validateStep2(array $in): array
     return $errors;
 }
 
-/** Step 3: username + password (password is never trimmed). */
+/** Step 3: username + password; password never trimmed. */
 function validateStep3(array $in, string $password, string $confirmPassword): array
 {
     $errors = [];
@@ -178,7 +168,10 @@ function validateStep3(array $in, string $password, string $confirmPassword): ar
     return $errors;
 }
 
-/** Bind an empty optional value as a real SQL NULL (PDO would otherwise send '', which breaks the email CHECK constraint and NULL-unique handling). */
+/**
+ * Bind ''/null as SQL NULL. PDO sends '' by default, which breaks
+ * the email CHECK and NULL-unique handling for optional fields.
+ */
 function bindNullable(PDOStatement $stmt, string $name, ?string $value): void
 {
     if ($value === null || $value === '') {
@@ -188,7 +181,10 @@ function bindNullable(PDOStatement $stmt, string $name, ?string $value): void
     }
 }
 
-/** Inserts the student + account rows in one transaction. */
+/**
+ * Inserts student + account in one transaction (both or neither).
+ * Returns new student_id; rolls back and rethrows on any failure.
+ */
 function insertRegistration(array $data, string $passwordHash): int
 {
     $pdo = db_connect();
@@ -234,9 +230,8 @@ function insertRegistration(array $data, string $passwordHash): int
 }
 
 // --- Wizard state (I cast fire ball) ---------------------------------------------------------
-// Session keys: reg_data (values entered so far), reg_completed (highest
-// validated step), reg_step (current step), csrf_token (POST protection),
-// reg_success (one-time flash shown after a successful registration).
+// Keys: reg_data (entered), reg_completed (validated thru),
+// reg_step (current), csrf_token, reg_success (one-time flash).
 
 if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -250,10 +245,11 @@ $success = null;
 
 $maxStep = $completed >= 3 ? 4 : $completed + 1;
 $step = (int) ($_GET['step'] ?? $_SESSION['reg_step'] ?? 1);
+// Clamp to first uncompleted step: can't skip ahead via ?step=.
 $step = max(1, min($step, $maxStep));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Every POST must present the CSRF token issued with the form.
+    // Every POST must present the session CSRF token.
     $tokenOk = isset($_POST['csrf_token'], $_SESSION['csrf_token'])
         && is_string($_POST['csrf_token'])
         && hash_equals($_SESSION['csrf_token'], $_POST['csrf_token']);
@@ -268,20 +264,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $postedStep = max(1, min((int) ($_POST['step'] ?? 1), $maxStep));
         $action = (string) ($_POST['action'] ?? 'next');
 
-        // Keep whatever was typed on this step (except passwords).
+        // Retain this step's input; passwords are never kept.
         foreach (REG_STEP_FIELDS[$postedStep] ?? [] as $field) {
             $data[$field] = trim((string) ($_POST[$field] ?? ''));
         }
 
         if ($action === 'clear') {
-            // Wipe everything entered so far and start over from step 1.
             $data = [];
             $completed = 0;
             $step = 1;
         } elseif ($action === 'back') {
             $step = max(1, $postedStep - 1);
         } elseif ($postedStep === 4) {
-            // Review step: every previous step must be complete.
+            // Confirm requires all prior steps validated.
             $missingStep = null;
             if (empty($data['id_no']) || empty($data['fname']) || empty($data['lname'])) {
                 $missingStep = 1;
@@ -304,8 +299,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ];
                     $data = [];
                     $completed = 0;
-                    // Persist the cleared state now: the redirect exits
-                    // before the session is saved at the bottom.
+                    // Persist now: redirect exits before save below.
                     $_SESSION['reg_data'] = [];
                     $_SESSION['reg_completed'] = 0;
                     $_SESSION['reg_step'] = 1;
@@ -314,7 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 } catch (PDOException $e) {
                     if ((string) $e->getCode() === '23000') {
-                        // Unique key raced with another registration.
+                        // 23000 = unique race lost since validation.
                         $message = $e->getMessage();
                         if (str_contains($message, 'id_no')) {
                             $step = 1;
@@ -343,7 +337,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors = match ($postedStep) {
                     1 => validateStep1($data),
                     2 => validateStep2($data),
-                    // Passwords are hashed/compared exactly as typed (no trim).
+                    // Passwords compared as typed — no trim.
                     default => validateStep3(
                         $data,
                         (string) ($_POST['password'] ?? ''),
@@ -358,6 +352,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($errors === [] && $generalError === '') {
                 if ($postedStep === 3) {
+                    // Only the hash is kept in session, never plaintext.
                     $data['password_hash'] = password_hash((string) $_POST['password'], PASSWORD_DEFAULT);
                 }
                 $completed = max($completed, $postedStep);
@@ -376,9 +371,7 @@ $_SESSION['reg_data'] = $data;
 $_SESSION['reg_completed'] = $completed;
 $_SESSION['reg_step'] = $step;
 
-// Render helpers: escaped values to repopulate inputs after a failed
-// step, plus per-field error text. aria-describedby (in $describedBy)
-// links each input to its error message for screen readers.
+// Repopulation + error helpers; aria-describedby wires input -> error.
 $val = static fn (string $field): string => e($data[$field] ?? '');
 $fieldError = static function (string $field) use ($errors): string {
     if (!isset($errors[$field])) {
@@ -442,7 +435,7 @@ $reviewRows = [
                 </header>
 
                 <?php if ($success !== null): ?>
-                    <!-- Shown once after a successful registration (the flash is consumed on render). -->
+                    <!-- One-time success flash (consumed above). -->
                     <div class="result-box success" role="status">
                         <span class="icon"><i class="fas fa-check-circle"></i></span>
                         <h2>Registration successful!</h2>
@@ -459,7 +452,7 @@ $reviewRows = [
                         </p>
                     </div>
                 <?php else: ?>
-                    <!-- Progress indicator: completed steps are clickable, upcoming ones are not. -->
+                    <!-- Stepper: completed steps clickable, upcoming not. -->
                     <ol class="register-stepper" aria-label="Registration progress">
                         <?php foreach (REG_STEPS as $i => $meta): ?>
                             <?php $state = $i < $step ? 'is-complete' : ($i === $step ? 'is-current' : ''); ?>
@@ -487,13 +480,12 @@ $reviewRows = [
                         </div>
                     <?php endif; ?>
 
-                    <!-- One form for all steps; only the current step's fields are rendered below. -->
+                    <!-- One form; only current step's fields render below. -->
                     <form id="registerForm" class="register-form" action="register.php" method="POST" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>" />
                         <input type="hidden" name="step" value="<?= $step ?>" />
 
                         <?php if ($step === 1): ?>
-                            <!-- Step 1: student ID + name (tbl_students) -->
                             <div class="register-step-head">
                                 <h2>Student Information</h2>
                                 <p>Enter your student ID and full name exactly as they appear on your school records.</p>
@@ -547,7 +539,6 @@ $reviewRows = [
                                 <?= $fieldError('suffix') ?>
                             </div>
                         <?php elseif ($step === 2): ?>
-                            <!-- Step 2: birth date + contact details (tbl_students) -->
                             <div class="register-step-head">
                                 <h2>Contact Details</h2>
                                 <p>Your birth date and contact number are required. An email address is optional.</p>
@@ -578,7 +569,6 @@ $reviewRows = [
                                 </div>
                             </div>
                         <?php elseif ($step === 3): ?>
-                            <!-- Step 3: username + password (tbl_student_accounts) -->
                             <div class="register-step-head">
                                 <h2>Account</h2>
                                 <p>Choose a username and password for the student portal.</p>
@@ -621,7 +611,6 @@ $reviewRows = [
                                 </div>
                             </div>
                         <?php else: ?>
-                            <!-- Step 4: review everything entered before confirming -->
                             <div class="register-step-head">
                                 <h2>Review &amp; Confirm</h2>
                                 <p>Check your details below. Go back to any step to correct them.</p>

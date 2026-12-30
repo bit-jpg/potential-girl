@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * Logs the student out: clears the session created by login.php and
- * sends the visitor back to the login page. Cookie parameters match
- * login.php / register.php / index.php so the same session is cleared.
+ * Clears the login.php session and returns to the login page.
+ * Cookie params must match login/register/index, or a different
+ * session is cleared and the old one survives.
  */
 
 session_set_cookie_params([
@@ -18,6 +18,7 @@ session_start();
 
 $_SESSION = [];
 
+// Also expire the cookie, or the browser replays the dead session ID.
 if (ini_get('session.use_cookies') !== '' && ini_get('session.use_cookies') !== '0') {
     $params = session_get_cookie_params();
     setcookie(

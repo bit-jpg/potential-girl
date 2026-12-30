@@ -3,12 +3,9 @@
 declare(strict_types=1);
 
 /*
- * Student settings (settings.php) — the page behind the drawer's
- * Settings link. Preferences (site theme, reduce motion, seasonal
- * theme mode/theme) are this site's own, stored separately from the
- * admin site's in localStorage; see
- * resources/php_scripts/settings_panel.php. No
- * form is submitted: settings.js applies every change live.
+ * Drawer's Settings page: enrolled only (limited tier bounces to
+ * the view-only lobby). No form — settings.js applies live; prefs
+ * are per-site localStorage (see settings_panel.php).
  */
 
 session_set_cookie_params([
@@ -19,21 +16,22 @@ session_set_cookie_params([
 ]);
 session_start();
 
+require_once __DIR__ . '/resources/php_scripts/dbconn.php';
+require_once __DIR__ . '/resources/php_scripts/student_guard.php';
 require_once __DIR__ . '/resources/php_scripts/settings_panel.php';
 
-/** Escape a value for safe output in HTML text and attributes. */
 function e(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-// Guests go to the login page (same guard as index.php).
-if (empty($_SESSION['student_id']) || !is_numeric($_SESSION['student_id'])) {
-    header('Location: LoginPage.html');
+// Guard sends guests/no-access to login; limited tier -> lobby.
+if (student_guard() === 'limited') {
+    header('Location: index.php');
     exit;
 }
 
-// Drawer quick links, mirroring index.php's placeholders.
+// Mirrors index.php placeholders ('#' until pages exist).
 $quickLinks = [
     ['icon' => 'fa-calendar-days', 'label' => 'Class Schedule', 'href' => '#'],
     ['icon' => 'fa-credit-card', 'label' => 'Payment', 'href' => '#'],

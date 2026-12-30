@@ -68,6 +68,7 @@ How to add a value to a table:
 |`admin/login.php`| Admin login (minimal design); authenticates against `tbl_admin`, redirects to `admin/index.php`|
 |`admin/index.php`| Admin landing page; requires an admin session, otherwise redirects to `admin/login.php`|
 |`admin/users.php`| User accounts (super_admin only); lists admin employees by role, creates accounts, suspends/reactivates|
+|`admin/enrollments.php`| Enrollment & records (registrar only); promotes pending applicants, encodes/finalizes/cancels/transfers enrollments with reason, publishes class rosters|
 |`admin/logout.php`| Clears the admin session and redirects to `admin/login.php`|
 |`RegistrationPage.html`| desc not done |
 |`css/`| contains reusable css stylesheets |

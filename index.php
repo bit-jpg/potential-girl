@@ -3,16 +3,12 @@
 declare(strict_types=1);
 
 /*
- * Main lobby / home page (index.php).
+ * Student lobby, landed on after login.php seeds the session.
+ * student_guard() revalidates the session against the DB every
+ * request: enrolled=full, pending=limited, cancelled/suspended=none.
  *
- * This is the landing page after a successful login (login.php stores the
- * student in the session and redirects here). Visitors without a session
- * are sent back to the login page, which keeps the old behaviour of
- * index.php as the site entry point.
- *
- * Quick-link targets and notifications have no backend yet: the links are
- * placeholders ("#") and the notifications list is an empty state ready
- * for a future data source (see $notifications).
+ * TODO: link quick tiles to schedule/payment/help/grades pages and
+ * feed $notifications from a table, once those backends exist.
  */
 
 session_set_cookie_params([
@@ -24,24 +20,22 @@ session_set_cookie_params([
 session_start();
 
 require_once __DIR__ . '/resources/php_scripts/dbconn.php';
+require_once __DIR__ . '/resources/php_scripts/student_guard.php';
 require_once __DIR__ . '/resources/php_scripts/settings_panel.php';
 
-/** Escape a value for safe output in HTML text and attributes. */
 function e(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-// Guests go to the login page (same destination this file used to redirect to).
-if (empty($_SESSION['student_id']) || !is_numeric($_SESSION['student_id'])) {
-    header('Location: LoginPage.html');
-    exit;
-}
-
+// Guard bounces guests/no-access tiers to login, dropping a
+// cancelled live session at once; 'limited' means pending only.
+$accessTier = student_guard();
+$isLimited = $accessTier === 'limited';
+$enrollmentLabel = $isLimited ? 'Pending' : 'Enrolled';
 $studentId = (int) $_SESSION['student_id'];
 
-// Session values are the fallback; fresher details are pulled from the DB
-// when it is reachable, so the lobby still renders if the DB is down.
+// Degrade to session copy when DB is down; refresh from DB when up.
 $student = [
     'id_no' => (string) ($_SESSION['id_no'] ?? ''),
     'fname' => (string) ($_SESSION['fname'] ?? ''),
@@ -71,14 +65,15 @@ try {
     error_log('Lobby could not load student details: ' . $dbError->getMessage());
 }
 
+// Campus: newest enrolled row wins, else pending (ORDER BY below).
 $campus = null;
 try {
     $stmt = db_connect()->prepare(
-        'SELECT campus
+        "SELECT campus
          FROM tbl_enroll
-         WHERE student_id = ?
-         ORDER BY date_enrolled DESC, enrollment_id DESC
-         LIMIT 1'
+         WHERE student_id = ? AND enrollment_status IN ('enrolled', 'pending')
+         ORDER BY (enrollment_status = 'enrolled') DESC, date_enrolled DESC, enrollment_id DESC
+         LIMIT 1"
     );
     $stmt->execute([$studentId]);
     $enrolledCampus = $stmt->fetchColumn();
@@ -89,8 +84,7 @@ try {
     error_log('Lobby could not load student campus: ' . $dbError->getMessage());
 }
 
-// Displayed name shortens the middle name to its initial
-// (First + full middle name + Last -> First + initial + Last).
+// Display name: middle name reduced to its initial.
 $middleInitial = $student['mname'] !== ''
     ? strtoupper(substr(trim($student['mname']), 0, 1)) . '.'
     : '';
@@ -100,8 +94,7 @@ $displayName = implode(' ', array_filter(
 ));
 $firstName = $student['fname'] !== '' ? $student['fname'] : 'there';
 
-// Avatar fallback: students have no profile-photo column, so the profile
-// card shows initials instead of an <img> that would never load.
+// No photo column exists, so initials stand in for an avatar.
 $initials = strtoupper(
     substr($student['fname'], 0, 1) . substr($student['lname'], 0, 1)
 );
@@ -109,9 +102,8 @@ if ($initials === '') {
     $initials = '?';
 }
 
-// Quick Links (green in the reference). "href" stays "#" until the
-// schedule / payment / help / grades pages exist. Enrollment is handled
-// by the admin page, so it is deliberately not a student quick link.
+// TODO: real hrefs once schedule/payment/help/grades pages exist.
+// No enrollment link: enrollment is admin-handled, not self-service.
 $quickLinks = [
     ['icon' => 'fa-calendar-days', 'label' => 'Class Schedule', 'hint' => 'View your classes', 'href' => '#'],
     ['icon' => 'fa-credit-card', 'label' => 'Payment', 'hint' => 'Settle your balance', 'href' => '#'],
@@ -119,8 +111,7 @@ $quickLinks = [
     ['icon' => 'fa-star', 'label' => 'Grades', 'hint' => 'View your results', 'href' => '#'],
 ];
 
-// Recent Notifications (green in the reference). No notifications table
-// exists yet, so this renders the empty state; loop real rows here later.
+// TODO: load rows once a notifications table exists; [] = empty state.
 $notifications = [];
 
 $todayLabel = date('l, F j, Y');
@@ -179,16 +170,18 @@ $todayLabel = date('l, F j, Y');
             </li>
             <?php foreach ($quickLinks as $link): ?>
                 <li>
-                    <a href="<?= e($link['href']) ?>" class="quick-link-placeholder">
-                        <i class="fas <?= e($link['icon']) ?>" aria-hidden="true"></i> <?= e($link['label']) ?>
+                    <a href="<?= e($link['href']) ?>" class="quick-link-placeholder<?= $isLimited ? ' is-locked' : '' ?>"<?= $isLimited ? ' aria-disabled="true"' : '' ?>>
+                        <i class="fas <?= $isLimited ? 'fa-lock' : e($link['icon']) ?>" aria-hidden="true"></i> <?= e($link['label']) ?>
                     </a>
                 </li>
             <?php endforeach; ?>
-            <li>
-                <a href="settings.php">
-                    <i class="fas fa-gear" aria-hidden="true"></i> Settings
-                </a>
-            </li>
+            <?php if (!$isLimited): ?>
+                <li>
+                    <a href="settings.php">
+                        <i class="fas fa-gear" aria-hidden="true"></i> Settings
+                    </a>
+                </li>
+            <?php endif; ?>
         </ul>
 
         <div class="dash-drawer-foot">
@@ -210,6 +203,16 @@ $todayLabel = date('l, F j, Y');
             </p>
         </section>
 
+        <?php if ($isLimited): ?>
+            <section class="dash-limited-notice" role="status">
+                <span class="dash-limited-icon" aria-hidden="true"><i class="fas fa-lock"></i></span>
+                <span class="dash-limited-text">
+                    <strong>Limited access</strong>
+                    <span>Your enrollment is still pending. Full portal access unlocks once the registrar finalizes your enrollment to <em>Enrolled</em>.</span>
+                </span>
+            </section>
+        <?php endif; ?>
+
         <div class="dash-grid">
             <section class="dash-card dash-profile" aria-labelledby="profileHeading">
                 <span class="dash-avatar dash-profile-avatar" aria-hidden="true"><?= e($initials) ?></span>
@@ -223,6 +226,10 @@ $todayLabel = date('l, F j, Y');
                     <div>
                         <dt><i class="fas fa-school" aria-hidden="true"></i> Campus</dt>
                         <dd><?= e($campus ?? '—') ?></dd>
+                    </div>
+                    <div>
+                        <dt><i class="fas fa-clipboard-check" aria-hidden="true"></i> Enrollment</dt>
+                        <dd><?= e($enrollmentLabel) ?><?= $isLimited ? ' (limited access)' : '' ?></dd>
                     </div>
                 </dl>
             </section>
@@ -267,15 +274,26 @@ $todayLabel = date('l, F j, Y');
                 <ul class="dash-link-grid">
                     <?php foreach ($quickLinks as $link): ?>
                         <li>
-                            <a class="dash-link-tile quick-link-placeholder" href="<?= e($link['href']) ?>"
-                                aria-label="<?= e($link['label']) ?> (coming soon)">
-                                <span class="dash-link-icon"><i class="fas <?= e($link['icon']) ?>" aria-hidden="true"></i></span>
-                                <span class="dash-link-text">
-                                    <span class="dash-link-label"><?= e($link['label']) ?></span>
-                                    <span class="dash-link-hint"><?= e($link['hint']) ?></span>
+                            <?php if ($isLimited): ?>
+                                <span class="dash-link-tile is-locked" aria-label="<?= e($link['label']) ?> (available once officially enrolled)" aria-disabled="true">
+                                    <span class="dash-link-icon"><i class="fas <?= e($link['icon']) ?>" aria-hidden="true"></i></span>
+                                    <span class="dash-link-text">
+                                        <span class="dash-link-label"><?= e($link['label']) ?></span>
+                                        <span class="dash-link-hint">Available once officially enrolled</span>
+                                    </span>
+                                    <i class="fas fa-lock dash-link-chevron" aria-hidden="true"></i>
                                 </span>
-                                <i class="fas fa-chevron-right dash-link-chevron" aria-hidden="true"></i>
-                            </a>
+                            <?php else: ?>
+                                <a class="dash-link-tile quick-link-placeholder" href="<?= e($link['href']) ?>"
+                                    aria-label="<?= e($link['label']) ?> (coming soon)">
+                                    <span class="dash-link-icon"><i class="fas <?= e($link['icon']) ?>" aria-hidden="true"></i></span>
+                                    <span class="dash-link-text">
+                                        <span class="dash-link-label"><?= e($link['label']) ?></span>
+                                        <span class="dash-link-hint"><?= e($link['hint']) ?></span>
+                                    </span>
+                                    <i class="fas fa-chevron-right dash-link-chevron" aria-hidden="true"></i>
+                                </a>
+                            <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                 </ul>

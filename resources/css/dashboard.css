@@ -1,7 +1,6 @@
-/* Main lobby (index.php) styles. Loaded after default.css, whose theme
-   tokens (--accent, --ink, ...) are reused here. The login/register pages
-   lock html/body to a full-height, non-scrolling shell; the lobby is a
-   normal scrolling page, so that is undone for .page-dashboard only. */
+/* Lobby (index.php), after default.css (reuses its tokens).
+   Undo default.css's non-scrolling shell for .page-dashboard
+   only; login/register keep the lock. */
 
 html,
 body.page-dashboard {
@@ -14,7 +13,7 @@ body.page-dashboard {
     color: var(--ink);
 }
 
-/* --- Top bar ----------------------------------------------------------- */
+/* Top bar */
 
 .dash-topbar {
     position: sticky;
@@ -102,7 +101,7 @@ body.page-dashboard {
     padding: 3px;
 }
 
-/* --- Drawer navigation ------------------------------------------------- */
+/* Drawer: dashboard.js toggles .is-open (+ inert/scrim sync). */
 
 .dash-scrim {
     position: fixed;
@@ -199,7 +198,7 @@ body.page-dashboard {
     font-weight: 600;
 }
 
-/* --- Main layout ------------------------------------------------------- */
+/* Main layout */
 
 .dash-main {
     max-width: 1320px;
@@ -286,7 +285,7 @@ body.page-dashboard {
     font-size: 0.95rem;
 }
 
-/* --- Student profile (left card) --------------------------------------- */
+/* Student profile (left card) */
 
 .dash-profile {
     display: flex;
@@ -348,7 +347,8 @@ body.page-dashboard {
     overflow-wrap: anywhere;
 }
 
-/* --- Quick Links ------------------------------------------------------- */
+/* Quick Links: dashboard.js neutralises .quick-link-placeholder
+   "#" hrefs (preventDefault) until real URLs exist. */
 
 .dash-link-grid {
     display: grid;
@@ -422,7 +422,7 @@ body.page-dashboard {
     opacity: 0.6;
 }
 
-/* --- Recent Notifications ---------------------------------------------- */
+/* Recent Notifications */
 
 .dash-empty {
     display: flex;
@@ -503,14 +503,68 @@ body.page-dashboard {
     color: #77828e;
 }
 
-/* --- Responsive -------------------------------------------------------- */
+/* Limited access (pending enrollment) */
+.dash-limited-notice {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid rgba(158, 27, 30, 0.35);
+    border-radius: 14px;
+    background: rgba(158, 27, 30, 0.08);
+    color: var(--ink);
+}
+
+.dash-limited-icon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 1rem;
+}
+
+.dash-limited-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.4;
+    font-size: 0.92rem;
+}
+
+.dash-limited-text strong {
+    font-size: 0.98rem;
+}
+
+/* .is-locked set server-side (pending enrollment, index.php). */
+.dash-link-tile.is-locked {
+    opacity: 0.55;
+    pointer-events: none;
+    transform: none;
+}
+
+.dash-link-tile.is-locked:hover {
+    background: #f8f9fb;
+    border-color: #e5ebf0;
+}
+
+.dash-drawer-links a.is-locked {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+/* Responsive */
 
 @media (max-width: 1024px) {
     .dash-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    /* Quick Links drops to a full-width row under profile + notifications. */
+    /* Quick Links spans full width below profile/notifications. */
     .dash-quick-links {
         grid-column: 1 / -1;
     }

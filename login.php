@@ -3,19 +3,13 @@
 declare(strict_types=1);
 
 /*
- * Login handler.
- *
- * The static form in LoginPage.html POSTs studentId / studentPassword
- * here. The ID may be the Student ID (tbl_students.id_no) or the
- * username (tbl_student_accounts.username). On a password match the
- * account's last_login is updated, the student is stored in the session
- * (see index.php, the main lobby), and the browser is redirected there.
- * Failed logins fall through to the result page below.
- * Field names must stay in sync with LoginPage.html.
+ * POST target of LoginPage.html (field names must stay in sync).
+ * ID may be id_no or username. Success seeds the lobby session and
+ * PRG-redirects to index.php; tiers: enrolled=full, pending=limited,
+ * cancelled/suspended=none (see student_guard.php).
  */
 
-// Same cookie parameters as register.php / index.php / logout.php so all
-// pages share one session.
+// Must match other pages or the session won't carry over.
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
@@ -30,7 +24,7 @@ $message = '';
 $messageType = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // The password is used exactly as typed (register.php does not trim it either).
+    // Password never trimmed — must match register.php exactly.
     $studentId = trim((string) ($_POST['studentId'] ?? ''));
     $password = (string) ($_POST['studentPassword'] ?? '');
 
@@ -55,8 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$studentId, $studentId]);
             $rows = $stmt->fetchAll();
 
-            // A username could theoretically equal another student's ID,
-            // so verify the password against every matching row.
+            // Username may collide with another's ID: check every match.
             $matched = null;
             foreach ($rows as $row) {
                 if (password_verify($password, $row['password_hash'])) {
@@ -65,13 +58,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Suspended accounts are rejected even with the right password.
+            // Tier = best enrollment row: any enrolled wins; cancelled-only
+            // is rejected even with the right password. Pending = limited
+            // lobby; index.php re-guards every request via student_guard().
+            $enrollmentState = 'pending';
+            if ($matched !== null && $matched['status'] !== 'suspended') {
+                $enrollStmt = db_connect()->prepare(
+                    'SELECT enrollment_status FROM tbl_enroll WHERE student_id = ?'
+                );
+                $enrollStmt->execute([(int) $matched['student_id']]);
+                $hasEnrolled = false;
+                $hasPending = false;
+                $hasCancelled = false;
+                foreach ($enrollStmt->fetchAll() as $enrollRow) {
+                    if ($enrollRow['enrollment_status'] === 'enrolled') {
+                        $hasEnrolled = true;
+                    } elseif ($enrollRow['enrollment_status'] === 'pending') {
+                        $hasPending = true;
+                    } elseif ($enrollRow['enrollment_status'] === 'cancelled') {
+                        $hasCancelled = true;
+                    }
+                }
+                $enrollmentState = $hasEnrolled ? 'enrolled'
+                    : (!$hasPending && $hasCancelled ? 'cancelled' : 'pending');
+            }
+
             if ($matched !== null && $matched['status'] === 'suspended') {
                 $message = 'This account has been suspended. Please contact the registrar.';
                 $messageType = 'error';
+            } elseif ($matched !== null && $enrollmentState === 'cancelled') {
+                $message = 'Your enrollment has been cancelled. Please contact the registrar.';
+                $messageType = 'error';
             } elseif ($matched !== null) {
                 try {
-                    // Best effort: failing to stamp last_login must not block the login.
+                    // Best-effort stamp: failure must not block login.
                     $update = db_connect()->prepare(
                         'UPDATE tbl_student_accounts SET last_login = NOW() WHERE account_id = ?'
                     );
@@ -80,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     error_log('Could not update last_login: ' . $updateError->getMessage());
                 }
 
-                // Start the lobby session (index.php requires it) and go there.
+                // Regenerate ID (fixation guard) before seeding lobby keys.
                 session_regenerate_id(true);
                 $_SESSION['account_id'] = (int) $matched['account_id'];
                 $_SESSION['student_id'] = (int) $matched['student_id'];
