@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = 'This admin account is inactive. Please contact a super admin.';
             } elseif ($matched !== null) {
                 try {
-                    // Best-effort: last_login failure must not block sign-in.
+                    // Best effort stamp: failure must not block sign in.
                     $update = db_connect()->prepare(
                         'UPDATE tbl_admin SET last_login = NOW() WHERE admin_id = ?'
                     );

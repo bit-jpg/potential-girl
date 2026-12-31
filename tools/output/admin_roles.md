@@ -1,5 +1,5 @@
 
-Admin roles and permissions — the single source of truth.
+Admin roles and permissions: the single source of truth.
 
 Roles (tbl_admin.role enum): super_admin, registrar, faculty, staff,
 accounting. The matrix below is the agreed moduleaccess table;
@@ -16,7 +16,7 @@ http_response_code(403);
 exit('You do not have access to this page.');
 }
 
-Scope (campus + department) — NOT YET STORED: the detailed spec binds
+Scope (campus + department), not yet stored: the detailed spec binds
 every admin to a campus and a leveldepartment ('shs' or 'college';
 registrarfacultystaffaccounting audit and record access are
 filtered to that scope, faculty rows additionally to their own
@@ -61,7 +61,7 @@ when there is no valid admin session.
 
 Revalidates against tbl_admin on every call: the account must still
 exist and be active, and its session_version must match the one
-stored at login — suspending an account or bumping its version
+stored at login. Suspending an account or bumping its version
 therefore drops its live sessions immediately. The session role is
 refreshed from the DB so role changes take effect without re-login.
 If the DB cannot be reached the request is allowed (session still

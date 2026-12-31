@@ -18,9 +18,9 @@ require_once __DIR__ . '/resources/php_scripts/dbconn.php';
  * $_SESSION['reg_data']; each POST validates its step first.
  * Step 4 is review-only. Field names double as column names.
  *
- * Confirm inserts both rows in one transaction, then PRG-redirects
- * to a one-time flash (refresh can't resubmit). Every POST needs
- * the session CSRF token; the password is kept only as a hash.
+ * Confirm inserts both rows in one transaction, then redirects
+ * to a single use flash (refresh cannot resubmit). Every POST
+ * needs the session CSRF token; the password is kept only as a hash.
  */
 
 // Stepper labels: full heading vs short label.
@@ -229,9 +229,8 @@ function insertRegistration(array $data, string $passwordHash): int
     }
 }
 
-// --- Wizard state (I cast fire ball) ---------------------------------------------------------
-// Keys: reg_data (entered), reg_completed (validated thru),
-// reg_step (current), csrf_token, reg_success (one-time flash).
+// Wizard state. Keys: reg_data (entered), reg_completed (validated
+// through), reg_step (current), csrf_token, reg_success (flash).
 
 if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -337,7 +336,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors = match ($postedStep) {
                     1 => validateStep1($data),
                     2 => validateStep2($data),
-                    // Passwords compared as typed — no trim.
+                    // Passwords compared as typed, no trim.
                     default => validateStep3(
                         $data,
                         (string) ($_POST['password'] ?? ''),
@@ -371,7 +370,8 @@ $_SESSION['reg_data'] = $data;
 $_SESSION['reg_completed'] = $completed;
 $_SESSION['reg_step'] = $step;
 
-// Repopulation + error helpers; aria-describedby wires input -> error.
+// Repopulation and error helpers. aria-describedby wires each
+// input to its error message.
 $val = static fn (string $field): string => e($data[$field] ?? '');
 $fieldError = static function (string $field) use ($errors): string {
     if (!isset($errors[$field])) {
@@ -385,12 +385,12 @@ $describedBy = static fn (string $field): string => isset($errors[$field]) ? ' a
 $reviewRows = [
     'ID No.' => $data['id_no'] ?? '',
     'First name' => $data['fname'] ?? '',
-    'Middle name' => ($data['mname'] ?? '') !== '' ? $data['mname'] : '—',
+    'Middle name' => ($data['mname'] ?? '') !== '' ? $data['mname'] : 'N/A',
     'Last name' => $data['lname'] ?? '',
-    'Suffix' => ($data['suffix'] ?? '') !== '' ? $data['suffix'] : '—',
+    'Suffix' => ($data['suffix'] ?? '') !== '' ? $data['suffix'] : 'None',
     'Birth date' => isset($data['birth_date']) && $data['birth_date'] !== ''
         ? (new DateTimeImmutable($data['birth_date']))->format('F j, Y')
-        : '—',
+        : 'N/A',
     'Contact no.' => $data['contact_no'] ?? '',
     'Email' => ($data['email'] ?? '') !== '' ? $data['email'] : 'Not provided',
     'Username' => $data['username'] ?? '',
@@ -435,7 +435,7 @@ $reviewRows = [
                 </header>
 
                 <?php if ($success !== null): ?>
-                    <!-- One-time success flash (consumed above). -->
+                    <!-- Single use success flash (consumed above). -->
                     <div class="result-box success" role="status">
                         <span class="icon"><i class="fas fa-check-circle"></i></span>
                         <h2>Registration successful!</h2>
@@ -527,7 +527,7 @@ $reviewRows = [
                                     <div class="name-with-suffix-side">
                                         <label class="field-label" for="regSuffix">Suffix</label>
                                         <select class="suffix-input" id="regSuffix" name="suffix" aria-label="Suffix">
-                                            <option value=""<?= ($data['suffix'] ?? '') === '' ? ' selected' : '' ?>>—</option>
+                                            <option value=""<?= ($data['suffix'] ?? '') === '' ? ' selected' : '' ?>>None</option>
                                             <?php foreach (['Jr.', 'Sr.', 'II', 'III', 'IV'] as $suffixOption): ?>
                                                 <option value="<?= e($suffixOption) ?>"<?= ($data['suffix'] ?? '') === $suffixOption ? ' selected' : '' ?>>
                                                     <?= e($suffixOption) ?>
@@ -579,7 +579,7 @@ $reviewRows = [
                                     <input type="text" class="dark-input<?= $invalid('username') ?>" id="regUsername" name="username"
                                         value="<?= $val('username') ?>" placeholder="Username" autocomplete="username"
                                         maxlength="60" required<?= $describedBy('username') ?> />
-                                    <p class="field-hint">3–60 characters: letters, numbers, dots, dashes and underscores.</p>
+                                    <p class="field-hint">3 to 60 characters: letters, numbers, dots, dashes and underscores.</p>
                                     <?= $fieldError('username') ?>
                                 </div>
 

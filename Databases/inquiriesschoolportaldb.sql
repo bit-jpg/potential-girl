@@ -21,7 +21,7 @@ SET time_zone = "+00:00";
 -- Database: `inquiriesschoolportaldb`
 --
 
--- --------------------------------------------------------
+-- ========================================================
 
 --
 -- Table structure for table `tbl_admin`
@@ -31,28 +31,33 @@ SET time_zone = "+00:00";
 --
 
 CREATE TABLE `tbl_admin` (
-  `admin_id` int(10) UNSIGNED NOT NULL,
-  `lname` varchar(100) NOT NULL,
-  `fname` varchar(100) NOT NULL,
-  `mname` varchar(100) DEFAULT NULL,
-  `suffix` varchar(20) DEFAULT NULL,
-  `contact_no` varchar(25) NOT NULL,
-  `email` varchar(150) NOT NULL,
-  `username` varchar(60) NOT NULL,
-  `password_hash` varchar(255) NOT NULL,
-  `role` enum('registrar','super_admin','staff','faculty','accounting') NOT NULL DEFAULT 'staff',
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `session_version` int(10) UNSIGNED NOT NULL DEFAULT 1,
-  `last_login` datetime DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `admin_id` int(10) UNSIGNED NOT NULL COMMENT 'Primary key for this admin account',
+  `lname` varchar(100) NOT NULL COMMENT 'Last name',
+  `fname` varchar(100) NOT NULL COMMENT 'First name',
+  `mname` varchar(100) DEFAULT NULL COMMENT 'Middle name. NULL when blank',
+  `suffix` varchar(20) DEFAULT NULL COMMENT 'Name suffix such as Jr., Sr., II, III, or IV. NULL when none',
+  `contact_no` varchar(25) NOT NULL COMMENT 'Contact phone number',
+  `email` varchar(150) NOT NULL COMMENT 'Sign in identifier. Unique across admin accounts',
+  `username` varchar(60) NOT NULL COMMENT 'Sign in name. Unique across admin accounts',
+  `password_hash` varchar(255) NOT NULL COMMENT 'Password hash from password_hash(). Plaintext is never stored',
+  `role` enum('registrar','super_admin','staff','faculty','accounting') NOT NULL DEFAULT 'staff' COMMENT 'Access role. Values follow resources/php_scripts/admin_roles.php',
+  `department` enum('shs','college','both') DEFAULT NULL COMMENT 'Faculty only: level or levels whose sections they handle (SHS, College, or both). NULL for other roles',
+  `num_sections` smallint(5) UNSIGNED DEFAULT NULL COMMENT 'Faculty only: number of sections they handle. NULL for other roles',
+  `assigned_sections` varchar(500) DEFAULT NULL COMMENT 'Faculty only: section names separated by commas. NULL for other roles',
+  `subject_mode` enum('same','different') DEFAULT NULL COMMENT 'Faculty only: same subject in all sections, or a different subject per section. NULL for other roles',
+  `subjects` varchar(500) DEFAULT NULL COMMENT 'Faculty only: subjects handled, separated by commas. One subject when subject_mode is same, else one per section in assigned_sections order. NULL for other roles',
+  `status` enum('active','inactive') NOT NULL DEFAULT 'active' COMMENT 'Account state. Inactive accounts cannot sign in and lose live sessions',
+  `session_version` int(10) UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Bumped on suspension to force sign out on the next request',
+  `last_login` datetime DEFAULT NULL COMMENT 'Most recent successful sign in time. NULL if never',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp() COMMENT 'Row creation time',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Row last update time, maintained by the database'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Admin panel accounts for every role';
 
 --
 -- RELATIONSHIPS FOR TABLE `tbl_admin`:
 --
 
--- --------------------------------------------------------
+-- ========================================================
 
 --
 -- Table structure for table `tbl_enroll`
@@ -61,28 +66,26 @@ CREATE TABLE `tbl_admin` (
 --
 
 CREATE TABLE `tbl_enroll` (
-  `enrollment_id` int(10) UNSIGNED NOT NULL,
-  `student_id` int(10) UNSIGNED NOT NULL,
-  `date_enrolled` date NOT NULL,
-  `school_year` varchar(20) NOT NULL,
-  `grade_level` varchar(20) NOT NULL,
-  `strand` varchar(50) NOT NULL,
-  `campus` enum('Harrison Campus','Naguilian Campus') NOT NULL DEFAULT 'Harrison Campus',
-  `enrollment_status` enum('pending','enrolled','cancelled') NOT NULL DEFAULT 'pending',
-  `handled_by_admin_id` int(10) UNSIGNED DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `enrollment_id` int(10) UNSIGNED NOT NULL COMMENT 'Primary key for this enrollment row',
+  `student_id` int(10) UNSIGNED NOT NULL COMMENT 'Enrolled student. References tbl_students',
+  `date_enrolled` date NOT NULL COMMENT 'Date the enrollment was encoded',
+  `school_year` varchar(20) NOT NULL COMMENT 'School year for this enrollment. Unique together with student_id',
+  `grade_level` varchar(20) NOT NULL COMMENT 'Grade level or year level for this enrollment',
+  `strand` varchar(50) NOT NULL COMMENT 'SHS strand or college program for this enrollment',
+  `campus` enum('Harrison Campus','Naguilian Campus') NOT NULL DEFAULT 'Harrison Campus' COMMENT 'Campus where this enrollment belongs',
+  `enrollment_status` enum('pending','enrolled','cancelled') NOT NULL DEFAULT 'pending' COMMENT 'Workflow state: pending, enrolled, or cancelled',
+  `handled_by_admin_id` int(10) UNSIGNED DEFAULT NULL COMMENT 'Admin who last handled this enrollment. NULL until handled. References tbl_admin',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp() COMMENT 'Row creation time',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Row last update time, maintained by the database'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='One enrollment row per student per school year';
 
 --
 -- RELATIONSHIPS FOR TABLE `tbl_enroll`:
---   `handled_by_admin_id`
---       `tbl_admin` -> `admin_id`
---   `student_id`
---       `tbl_students` -> `student_id`
+--   `handled_by_admin_id` references tbl_admin (admin_id)
+--   `student_id` references tbl_students (student_id)
 --
 
--- --------------------------------------------------------
+-- ========================================================
 
 --
 -- Table structure for table `tbl_students`
@@ -91,24 +94,24 @@ CREATE TABLE `tbl_enroll` (
 --
 
 CREATE TABLE `tbl_students` (
-  `student_id` int(10) UNSIGNED NOT NULL,
-  `id_no` varchar(32) NOT NULL,
-  `lname` varchar(100) NOT NULL,
-  `fname` varchar(100) NOT NULL,
-  `mname` varchar(100) DEFAULT NULL,
-  `suffix` varchar(20) DEFAULT NULL,
-  `birth_date` date NOT NULL,
-  `contact_no` varchar(25) NOT NULL,
-  `email` varchar(150) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ;
+  `student_id` int(10) UNSIGNED NOT NULL COMMENT 'Primary key for this student record',
+  `id_no` varchar(32) NOT NULL COMMENT 'Permanent student number. Unique',
+  `lname` varchar(100) NOT NULL COMMENT 'Last name',
+  `fname` varchar(100) NOT NULL COMMENT 'First name',
+  `mname` varchar(100) DEFAULT NULL COMMENT 'Middle name. NULL when blank',
+  `suffix` varchar(20) DEFAULT NULL COMMENT 'Name suffix such as Jr., Sr., II, III, or IV. NULL when none',
+  `birth_date` date NOT NULL COMMENT 'Student birth date',
+  `contact_no` varchar(25) NOT NULL COMMENT 'Student contact phone number',
+  `email` varchar(150) DEFAULT NULL COMMENT 'Student email address, optional. Unique when present',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp() COMMENT 'Row creation time',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Row last update time, maintained by the database'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Student identity records created at registration';
 
 --
 -- RELATIONSHIPS FOR TABLE `tbl_students`:
 --
 
--- --------------------------------------------------------
+-- ========================================================
 
 --
 -- Table structure for table `tbl_student_accounts`
@@ -117,25 +120,26 @@ CREATE TABLE `tbl_students` (
 --
 
 CREATE TABLE `tbl_student_accounts` (
-  `account_id` int(10) UNSIGNED NOT NULL,
-  `student_id` int(10) UNSIGNED NOT NULL,
-  `username` varchar(60) NOT NULL,
-  `password_hash` varchar(255) NOT NULL,
-  `status` enum('active','pending','suspended') NOT NULL DEFAULT 'pending',
-  `last_login` datetime DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `account_id` int(10) UNSIGNED NOT NULL COMMENT 'Primary key for this portal account',
+  `student_id` int(10) UNSIGNED NOT NULL COMMENT 'Owner student record. References tbl_students, one account per student',
+  `username` varchar(60) NOT NULL COMMENT 'Portal sign in name. Unique',
+  `password_hash` varchar(255) NOT NULL COMMENT 'Password hash from password_hash(). Plaintext is never stored',
+  `status` enum('active','pending','suspended') NOT NULL DEFAULT 'pending' COMMENT 'Account state: pending until promoted, then active, or suspended',
+  `last_login` datetime DEFAULT NULL COMMENT 'Most recent successful sign in time. NULL if never',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp() COMMENT 'Row creation time',
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() COMMENT 'Row last update time, maintained by the database'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Student portal login accounts, one per student';
 
 --
 -- RELATIONSHIPS FOR TABLE `tbl_student_accounts`:
---   `student_id`
---       `tbl_students` -> `student_id`
+--   `student_id` references tbl_students (student_id)
 --
+
 
 --
 -- Indexes for dumped tables
 --
+
 
 --
 -- Indexes for table `tbl_admin`
@@ -173,33 +177,35 @@ ALTER TABLE `tbl_student_accounts`
 -- AUTO_INCREMENT for dumped tables
 --
 
+
 --
 -- AUTO_INCREMENT for table `tbl_admin`
 --
 ALTER TABLE `tbl_admin`
-  MODIFY `admin_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `admin_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key for this admin account';
 
 --
 -- AUTO_INCREMENT for table `tbl_enroll`
 --
 ALTER TABLE `tbl_enroll`
-  MODIFY `enrollment_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `enrollment_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key for this enrollment row';
 
 --
 -- AUTO_INCREMENT for table `tbl_students`
 --
 ALTER TABLE `tbl_students`
-  MODIFY `student_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `student_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key for this student record';
 
 --
 -- AUTO_INCREMENT for table `tbl_student_accounts`
 --
 ALTER TABLE `tbl_student_accounts`
-  MODIFY `account_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `account_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key for this portal account';
 
 --
 -- Constraints for dumped tables
 --
+
 
 --
 -- Constraints for table `tbl_enroll`
@@ -217,4 +223,4 @@ COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;

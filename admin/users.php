@@ -5,14 +5,20 @@ declare(strict_types=1);
 /*
  * User accounts (super_admin only, user_accounts.manage): list
  * tbl_admin, create roles via password_hash(), suspend/reactivate.
- * Suspend = status 'inactive' + session_version+1, so admin_guard()
- * (admin_roles.php) drops live sessions next request.
- * Guardrails: no self-suspend; last active super_admin locked.
+ * Suspend sets status 'inactive' and bumps session_version, so
+ * admin_guard() (admin_roles.php) drops live sessions on the next
+ * request. Guardrails: you cannot suspend your own account, and
+ * the last active super_admin stays locked.
  *
- * TODO: append-only audit_logs (audit module) replaces error_log
- *   for create/suspend/reactivate.
- * TODO: campus/dept scope columns on tbl_admin (admin_roles.php)
- *   before offering scope assignment here.
+ * TODO: an append only audit_logs table (audit module) replaces
+ *   error_log for create, suspend, and reactivate actions.
+ * Faculty accounts also store their assignment here: handled
+ * level(s) (SHS, College, or both), section count, and section
+ * names (tbl_admin.department/num_sections/assigned_sections),
+ * plus subjects handled and whether they are the same in every
+ * section or different per section (subject_mode/subjects).
+ * Campus scope for other roles still has no columns (TODO above
+ * in admin_roles.php) before offering scope assignment here.
  */
 
 session_set_cookie_params([
@@ -62,7 +68,7 @@ if (empty($_SESSION['admin_csrf_token']) || !is_string($_SESSION['admin_csrf_tok
 
 $textLen = static fn (string $value): int => function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
 
-/** Pending-enrollment count for the topbar badge; null when the DB cannot answer. */
+/** Pending enrollment count for the topbar badge; null when the DB cannot answer. */
 function countRows(string $sql): ?int
 {
     try {
@@ -102,7 +108,13 @@ if (isset($_SESSION['admin_users_flash']) && is_string($_SESSION['admin_users_fl
 $form = [
     'fname' => '', 'mname' => '', 'lname' => '', 'suffix' => '',
     'contact_no' => '', 'email' => '', 'username' => '', 'role' => 'staff',
+    'sections_count' => '', 'assigned_sections' => '', 'subjects' => '',
 ];
+/** Faculty-only: checked levels ('shs'/'college'); parsed on POST. */
+$facultyLevels = [];
+/** Faculty-only: 'same' | 'different' subject arrangement; parsed on POST. */
+$subjectMode = 'same';
+const FACULTY_MAX_SECTIONS = 50;
 const USER_SUFFIXES = ['', 'Jr.', 'Sr.', 'II', 'III', 'IV'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
@@ -191,6 +203,95 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         if (!in_array($form['role'], ADMIN_ROLES, true)) {
             $errors['role'] = 'Please select a valid role.';
         }
+
+        // Faculty assignment: levels handled, how many sections,
+        // and each section's name/code. Ignored for other roles.
+        $facultyDepartment = null;
+        $sectionNames = [];
+        $subjectNames = [];
+        if ($form['role'] === 'faculty') {
+            $rawLevels = $_POST['faculty_levels'] ?? [];
+            $facultyLevels = is_array($rawLevels)
+                ? array_values(array_intersect(array_map(
+                    static fn (mixed $level): string => is_string($level) ? $level : '',
+                    $rawLevels
+                ), ADMIN_DEPARTMENTS))
+                : [];
+
+            if ($facultyLevels === []) {
+                $errors['faculty_levels'] = 'Select at least one level the faculty handles (SHS and/or College).';
+            } else {
+                $facultyDepartment = count($facultyLevels) === 2 ? 'both' : $facultyLevels[0];
+            }
+
+            $sectionsCount = filter_var($form['sections_count'], FILTER_VALIDATE_INT);
+            if ($form['sections_count'] === '') {
+                $errors['sections_count'] = 'How many sections they handle is required.';
+            } elseif ($sectionsCount === false || $sectionsCount < 1 || $sectionsCount > FACULTY_MAX_SECTIONS) {
+                $errors['sections_count'] = 'Number of sections must be between 1 and ' . FACULTY_MAX_SECTIONS . '.';
+                $sectionsCount = false;
+            }
+
+            if ($form['assigned_sections'] === '') {
+                $errors['assigned_sections'] = 'List each section they are assigned to, separated by commas.';
+            } else {
+                $sectionNames = array_values(array_filter(array_map(
+                    trim(...),
+                    explode(',', $form['assigned_sections'])
+                )));
+                $tooLong = false;
+                foreach ($sectionNames as $sectionName) {
+                    if ($textLen($sectionName) > 60) {
+                        $tooLong = true;
+                        break;
+                    }
+                }
+                $lowerNames = array_map(static fn (string $name): string => strtolower($name), $sectionNames);
+                if ($tooLong) {
+                    $errors['assigned_sections'] = 'Each section name must be at most 60 characters.';
+                } elseif (count($lowerNames) !== count(array_unique($lowerNames))) {
+                    $errors['assigned_sections'] = 'Each section must be listed only once.';
+                } elseif ($sectionsCount !== false && count($sectionNames) !== (int) $sectionsCount) {
+                    $errors['assigned_sections'] = 'List exactly ' . (int) $sectionsCount
+                        . ' section(s), one for each section handled.';
+                }
+            }
+
+            // Subjects handled: one subject taught in every section
+            // ('same'), or one subject per section ('different',
+            // listed in the same order as the sections above).
+            $subjectNames = [];
+            $rawMode = (string) ($_POST['subject_mode'] ?? '');
+            $subjectMode = in_array($rawMode, FACULTY_SUBJECT_MODES, true) ? $rawMode : '';
+            if ($subjectMode === '') {
+                $errors['subject_mode'] = 'Choose whether they teach the same subject in all sections or a different subject per section.';
+            }
+
+            if ($form['subjects'] === '') {
+                $errors['subjects'] = 'Enter the subject(s) they handle.';
+            } else {
+                $subjectNames = array_values(array_filter(array_map(
+                    trim(...),
+                    explode(',', $form['subjects'])
+                )));
+                $subjectTooLong = false;
+                foreach ($subjectNames as $subjectName) {
+                    if ($textLen($subjectName) > 100) {
+                        $subjectTooLong = true;
+                        break;
+                    }
+                }
+                if ($subjectTooLong) {
+                    $errors['subjects'] = 'Each subject name must be at most 100 characters.';
+                } elseif ($subjectMode === 'same' && count($subjectNames) !== 1) {
+                    $errors['subjects'] = 'Same subject in all sections: enter the one subject they handle in every section.';
+                } elseif ($subjectMode === 'different' && $sectionsCount !== false
+                    && count($subjectNames) !== (int) $sectionsCount) {
+                    $errors['subjects'] = 'Different subject per section: list exactly ' . (int) $sectionsCount
+                        . ' subject(s), one per section, in the same order as the sections above.';
+                }
+            }
+        }
         if ($password === '') {
             $errors['password'] = 'Password is required.';
         } elseif (strlen($password) < 8) {
@@ -217,8 +318,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
         if ($errors === [] && $generalError === '') {
             try {
                 $stmt = db_connect()->prepare(
-                    'INSERT INTO tbl_admin (lname, fname, mname, suffix, contact_no, email, username, password_hash, role, status)
-                     VALUES (:lname, :fname, :mname, :suffix, :contact_no, :email, :username, :password_hash, :role, \'active\')'
+                    'INSERT INTO tbl_admin (lname, fname, mname, suffix, contact_no, email, username, password_hash, role, department, num_sections, assigned_sections, subject_mode, subjects, status)
+                     VALUES (:lname, :fname, :mname, :suffix, :contact_no, :email, :username, :password_hash, :role, :department, :num_sections, :assigned_sections, :subject_mode, :subjects, \'active\')'
                 );
                 $stmt->bindValue(':lname', $form['lname'], PDO::PARAM_STR);
                 $stmt->bindValue(':fname', $form['fname'], PDO::PARAM_STR);
@@ -229,10 +330,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
                 $stmt->bindValue(':username', $form['username'], PDO::PARAM_STR);
                 $stmt->bindValue(':password_hash', password_hash($password, PASSWORD_DEFAULT), PDO::PARAM_STR);
                 $stmt->bindValue(':role', $form['role'], PDO::PARAM_STR);
+                $isFaculty = $form['role'] === 'faculty';
+                bindNullable($stmt, ':department', $isFaculty ? $facultyDepartment : null);
+                if ($isFaculty) {
+                    $stmt->bindValue(':num_sections', count($sectionNames), PDO::PARAM_INT);
+                    bindNullable($stmt, ':assigned_sections', implode(', ', $sectionNames));
+                    bindNullable($stmt, ':subject_mode', $subjectMode);
+                    bindNullable($stmt, ':subjects', implode(', ', $subjectNames));
+                } else {
+                    $stmt->bindValue(':num_sections', null, PDO::PARAM_NULL);
+                    bindNullable($stmt, ':assigned_sections', null);
+                    bindNullable($stmt, ':subject_mode', null);
+                    bindNullable($stmt, ':subjects', null);
+                }
                 $stmt->execute();
 
-                error_log(sprintf('Admin %s created account %s (%s).', $_SESSION['admin_username'] ?? $selfId, $form['username'], $form['role']));
-                $_SESSION['admin_users_flash'] = 'Account created for ' . $form['username'] . ' (' . admin_role_label($form['role']) . '). They can sign in at admin/login.php.';
+                $assignmentSummary = $isFaculty
+                    ? ' Faculty assignment: ' . faculty_department_label($facultyDepartment)
+                        . ' · ' . count($sectionNames) . ' section(s) (' . implode(', ', $sectionNames) . ')'
+                        . ' · ' . faculty_subject_mode_label($subjectMode) . ': ' . implode(', ', $subjectNames) . '.'
+                    : '';
+                error_log(sprintf('Admin %s created account %s (%s).%s', $_SESSION['admin_username'] ?? $selfId, $form['username'], $form['role'], $isFaculty ? ' ' . faculty_department_label($facultyDepartment) . ', ' . count($sectionNames) . ' section(s): ' . implode(', ', $sectionNames) . '; ' . faculty_subject_mode_label($subjectMode) . ': ' . implode(', ', $subjectNames) : ''));
+                $_SESSION['admin_users_flash'] = 'Account created for ' . $form['username'] . ' (' . admin_role_label($form['role']) . ').' . $assignmentSummary . ' They can sign in at admin/login.php.';
                 $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
                 header('Location: users.php');
                 exit;
@@ -272,7 +391,7 @@ $activeCount = 0;
 if ($canManage) {
     try {
         $stmt = db_connect()->prepare(
-            'SELECT admin_id, lname, fname, mname, suffix, contact_no, email, username, role, status, last_login
+            'SELECT admin_id, lname, fname, mname, suffix, contact_no, email, username, role, department, num_sections, assigned_sections, subject_mode, subjects, status, last_login
              FROM tbl_admin
              ORDER BY lname, fname'
         );
@@ -369,6 +488,64 @@ $describedBy = static fn (string $field): string => isset($errors[$field]) ? ' a
                                 <?= $fieldError('role') ?>
                             </div>
 
+                            <fieldset class="users-faculty" id="facultyFields">
+                                <legend>Faculty Assignment <span class="field-hint">(faculty role only)</span></legend>
+
+                                <div class="admin-field">
+                                    <span class="users-faculty-label" id="facultyLevelsLabel">Level(s) handled <span aria-hidden="true">*</span></span>
+                                    <div class="users-faculty-checks" role="group" aria-labelledby="facultyLevelsLabel">
+                                        <label class="users-faculty-check">
+                                            <input type="checkbox" name="faculty_levels[]" value="shs"<?= in_array('shs', $facultyLevels, true) ? ' checked' : '' ?> />
+                                            SHS
+                                        </label>
+                                        <label class="users-faculty-check">
+                                            <input type="checkbox" name="faculty_levels[]" value="college"<?= in_array('college', $facultyLevels, true) ? ' checked' : '' ?> />
+                                            College
+                                        </label>
+                                    </div>
+                                    <p class="field-hint">Check both if they handle sections in SHS and College.</p>
+                                    <?= $fieldError('faculty_levels') ?>
+                                </div>
+
+                                <div class="users-form-grid">
+                                    <div class="admin-field">
+                                        <label for="newSectionsCount">No. of sections handled <span aria-hidden="true">*</span></label>
+                                        <input type="number" id="newSectionsCount" name="sections_count" class="<?= $invalid('sections_count') ?>" value="<?= $val('sections_count') ?>"
+                                               placeholder="e.g. 3" autocomplete="off" min="1" max="<?= FACULTY_MAX_SECTIONS ?>"<?= $describedBy('sections_count') ?> />
+                                        <?= $fieldError('sections_count') ?>
+                                    </div>
+                                    <div class="admin-field">
+                                        <label for="newAssignedSections">Section(s) assigned <span aria-hidden="true">*</span></label>
+                                        <input type="text" id="newAssignedSections" name="assigned_sections" class="<?= $invalid('assigned_sections') ?>" value="<?= $val('assigned_sections') ?>"
+                                               placeholder="e.g. STEM-A, HUMSS-B" autocomplete="off" maxlength="500"<?= $describedBy('assigned_sections') ?> />
+                                        <p class="field-hint">Section names/codes, separated by commas, one per section handled.</p>
+                                        <?= $fieldError('assigned_sections') ?>
+                                    </div>
+                                </div>
+
+                                <div class="admin-field">
+                                    <span class="users-faculty-label" id="subjectModeLabel">Subject arrangement <span aria-hidden="true">*</span></span>
+                                    <div class="users-faculty-toggle" role="radiogroup" aria-labelledby="subjectModeLabel">
+                                        <?php foreach (FACULTY_SUBJECT_MODE_LABELS as $modeKey => $modeLabel): ?>
+                                            <label class="users-faculty-toggle-option">
+                                                <input type="radio" name="subject_mode" value="<?= e($modeKey) ?>"<?= $subjectMode === $modeKey ? ' checked' : '' ?> />
+                                                <span><?= e($modeLabel) ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <p class="field-hint">Toggle: the same subject taught in every section, or a different subject in each section.</p>
+                                    <?= $fieldError('subject_mode') ?>
+                                </div>
+
+                                <div class="admin-field">
+                                    <label for="newSubjects">Subject(s) handled <span aria-hidden="true">*</span></label>
+                                    <input type="text" id="newSubjects" name="subjects" class="<?= $invalid('subjects') ?>" value="<?= $val('subjects') ?>"
+                                           placeholder="e.g. Mathematics" autocomplete="off" maxlength="500"<?= $describedBy('subjects') ?> />
+                                    <p class="field-hint" id="subjectsHint">Same subject in all sections: the one subject they teach in every section. Different per section: one subject per section, separated by commas, in the same order as the sections listed above.</p>
+                                    <?= $fieldError('subjects') ?>
+                                </div>
+                            </fieldset>
+
                             <div class="users-form-grid">
                                 <div class="admin-field">
                                     <label for="newFname">First name <span aria-hidden="true">*</span></label>
@@ -395,7 +572,7 @@ $describedBy = static fn (string $field): string => isset($errors[$field]) ? ' a
                                     <label for="newSuffix">Suffix</label>
                                     <select id="newSuffix" name="suffix"<?= $describedBy('suffix') ?>>
                                         <?php foreach (USER_SUFFIXES as $suffixOption): ?>
-                                            <option value="<?= e($suffixOption) ?>"<?= $form['suffix'] === $suffixOption ? ' selected' : '' ?>><?= $suffixOption === '' ? '—' : e($suffixOption) ?></option>
+                                            <option value="<?= e($suffixOption) ?>"<?= $form['suffix'] === $suffixOption ? ' selected' : '' ?>><?= $suffixOption === '' ? 'None' : e($suffixOption) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                     <?= $fieldError('suffix') ?>
@@ -406,7 +583,7 @@ $describedBy = static fn (string $field): string => isset($errors[$field]) ? ' a
                                 <label for="newUsername">Username <span aria-hidden="true">*</span></label>
                                 <input type="text" id="newUsername" name="username" class="<?= $invalid('username') ?>" value="<?= $val('username') ?>"
                                        placeholder="Username" autocomplete="off" maxlength="60" required<?= $describedBy('username') ?> />
-                                <p class="field-hint">3–60 characters: letters, numbers, dots, dashes and underscores.</p>
+                                <p class="field-hint">3 to 60 characters: letters, numbers, dots, dashes and underscores.</p>
                                 <?= $fieldError('username') ?>
                             </div>
 
@@ -497,7 +674,16 @@ $describedBy = static fn (string $field): string => isset($errors[$field]) ? ' a
                                                         </span>
                                                     </span>
                                                 </td>
-                                                <td><span class="admin-role-chip<?= $employee['role'] === 'super_admin' ? ' is-super' : '' ?>"><?= e(admin_role_label((string) $employee['role'])) ?></span></td>
+                                                <td>
+                                                    <span class="admin-role-chip<?= $employee['role'] === 'super_admin' ? ' is-super' : '' ?>"><?= e(admin_role_label((string) $employee['role'])) ?></span>
+                                                    <?php if ($employee['role'] === 'faculty' && ($employee['department'] ?? null) !== null): ?>
+                                                        <span class="users-cell-sub"><?= e(faculty_department_label((string) $employee['department'])) ?> &middot; <?= e((string) ($employee['num_sections'] ?? '')) ?> section(s)</span>
+                                                        <span class="users-cell-sub"><?= e((string) ($employee['assigned_sections'] ?? '')) ?></span>
+                                                        <?php if (($employee['subject_mode'] ?? null) !== null): ?>
+                                                            <span class="users-cell-sub"><?= e(faculty_subject_mode_label((string) $employee['subject_mode'])) ?>: <?= e((string) ($employee['subjects'] ?? '')) ?></span>
+                                                        <?php endif; ?>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td>
                                                     <span class="users-cell-main"><?= e($employee['email']) ?></span>
                                                     <span class="users-cell-sub"><?= e($employee['contact_no']) ?></span>
@@ -556,6 +742,44 @@ $describedBy = static fn (string $field): string => isset($errors[$field]) ? ' a
                 });
                 noMatches.hidden = visible !== 0;
             });
+        })();
+    </script>
+    <script>
+        // Faculty assignment fields only apply to the faculty role:
+        // hidden + disabled otherwise (server revalidates regardless).
+        (function () {
+            var roleSelect = document.getElementById('newRole');
+            var fields = document.getElementById('facultyFields');
+            if (!roleSelect || !fields) { return; }
+            function syncFacultyFields() {
+                var isFaculty = roleSelect.value === 'faculty';
+                fields.hidden = !isFaculty;
+                fields.querySelectorAll('input').forEach(function (input) {
+                    input.disabled = !isFaculty;
+                });
+            }
+            roleSelect.addEventListener('change', syncFacultyFields);
+            syncFacultyFields();
+
+            // Subject toggle: placeholder/hint follow same vs per-section.
+            var subjectsInput = document.getElementById('newSubjects');
+            var subjectsHint = document.getElementById('subjectsHint');
+            function syncSubjectMode() {
+                var checked = fields.querySelector('input[name="subject_mode"]:checked');
+                var isSame = !checked || checked.value === 'same';
+                if (subjectsInput) {
+                    subjectsInput.placeholder = isSame ? 'e.g. Mathematics' : 'e.g. Mathematics, English, Science';
+                }
+                if (subjectsHint) {
+                    subjectsHint.textContent = isSame
+                        ? 'The one subject they teach in every section.'
+                        : 'One subject per section, separated by commas, in the same order as the sections listed above.';
+                }
+            }
+            fields.querySelectorAll('input[name="subject_mode"]').forEach(function (radio) {
+                radio.addEventListener('change', syncSubjectMode);
+            });
+            syncSubjectMode();
         })();
     </script>
 </body>

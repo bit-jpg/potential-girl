@@ -7,7 +7,7 @@ declare(strict_types=1);
  * student_guard() revalidates the session against the DB every
  * request: enrolled=full, pending=limited, cancelled/suspended=none.
  *
- * TODO: link quick tiles to schedule/payment/help/grades pages and
+ * TODO: link quick tiles to schedule/payment/grades pages and
  * feed $notifications from a table, once those backends exist.
  */
 
@@ -102,12 +102,14 @@ if ($initials === '') {
     $initials = '?';
 }
 
-// TODO: real hrefs once schedule/payment/help/grades pages exist.
+// TODO: real hrefs once schedule/payment/grades pages exist.
 // No enrollment link: enrollment is admin-handled, not self-service.
+// FAQ stays available to the limited tier (help for pending
+// applicants), unlike the other tiles.
 $quickLinks = [
     ['icon' => 'fa-calendar-days', 'label' => 'Class Schedule', 'hint' => 'View your classes', 'href' => '#'],
     ['icon' => 'fa-credit-card', 'label' => 'Payment', 'hint' => 'Settle your balance', 'href' => '#'],
-    ['icon' => 'fa-circle-question', 'label' => 'FAQ / Helper', 'hint' => 'Get help and answers', 'href' => '#'],
+    ['icon' => 'fa-circle-question', 'label' => 'FAQ / Helper', 'hint' => 'Get help and answers', 'href' => 'faq.php', 'alwaysAvailable' => true],
     ['icon' => 'fa-star', 'label' => 'Grades', 'hint' => 'View your results', 'href' => '#'],
 ];
 
@@ -169,9 +171,10 @@ $todayLabel = date('l, F j, Y');
                 </a>
             </li>
             <?php foreach ($quickLinks as $link): ?>
+                <?php $linkLocked = $isLimited && empty($link['alwaysAvailable']); ?>
                 <li>
-                    <a href="<?= e($link['href']) ?>" class="quick-link-placeholder<?= $isLimited ? ' is-locked' : '' ?>"<?= $isLimited ? ' aria-disabled="true"' : '' ?>>
-                        <i class="fas <?= $isLimited ? 'fa-lock' : e($link['icon']) ?>" aria-hidden="true"></i> <?= e($link['label']) ?>
+                    <a href="<?= e($link['href']) ?>" class="<?= $link['href'] === '#' ? 'quick-link-placeholder' : '' ?><?= $linkLocked ? ' is-locked' : '' ?>"<?= $linkLocked ? ' aria-disabled="true"' : '' ?>>
+                        <i class="fas <?= $linkLocked ? 'fa-lock' : e($link['icon']) ?>" aria-hidden="true"></i> <?= e($link['label']) ?>
                     </a>
                 </li>
             <?php endforeach; ?>
@@ -225,7 +228,7 @@ $todayLabel = date('l, F j, Y');
                     </div>
                     <div>
                         <dt><i class="fas fa-school" aria-hidden="true"></i> Campus</dt>
-                        <dd><?= e($campus ?? '—') ?></dd>
+                        <dd><?= e($campus ?? 'N/A') ?></dd>
                     </div>
                     <div>
                         <dt><i class="fas fa-clipboard-check" aria-hidden="true"></i> Enrollment</dt>
@@ -273,8 +276,9 @@ $todayLabel = date('l, F j, Y');
 
                 <ul class="dash-link-grid">
                     <?php foreach ($quickLinks as $link): ?>
+                        <?php $linkLocked = $isLimited && empty($link['alwaysAvailable']); ?>
                         <li>
-                            <?php if ($isLimited): ?>
+                            <?php if ($linkLocked): ?>
                                 <span class="dash-link-tile is-locked" aria-label="<?= e($link['label']) ?> (available once officially enrolled)" aria-disabled="true">
                                     <span class="dash-link-icon"><i class="fas <?= e($link['icon']) ?>" aria-hidden="true"></i></span>
                                     <span class="dash-link-text">
@@ -284,8 +288,8 @@ $todayLabel = date('l, F j, Y');
                                     <i class="fas fa-lock dash-link-chevron" aria-hidden="true"></i>
                                 </span>
                             <?php else: ?>
-                                <a class="dash-link-tile quick-link-placeholder" href="<?= e($link['href']) ?>"
-                                    aria-label="<?= e($link['label']) ?> (coming soon)">
+                                <a class="dash-link-tile<?= $link['href'] === '#' ? ' quick-link-placeholder' : '' ?>" href="<?= e($link['href']) ?>"
+                                    aria-label="<?= e($link['label']) ?><?= $link['href'] === '#' ? ' (coming soon)' : '' ?>">
                                     <span class="dash-link-icon"><i class="fas <?= e($link['icon']) ?>" aria-hidden="true"></i></span>
                                     <span class="dash-link-text">
                                         <span class="dash-link-label"><?= e($link['label']) ?></span>

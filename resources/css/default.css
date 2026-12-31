@@ -18,7 +18,7 @@
     box-sizing: border-box;
 }
 
-/* Non-scrolling shell; .login-panel scrolls internally. */
+/* Shell does not scroll; .login-panel scrolls internally. */
 html, body {
     height: 100%;
     margin: 0;

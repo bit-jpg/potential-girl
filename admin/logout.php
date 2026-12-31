@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /*
  * Signs admin out: clears only admin_* keys (login.php).
- * Unlike ../logout.php (destroys shared session), a student
- * sign-in in the same browser survives.
+ * Unlike ../logout.php, which destroys the shared session, a
+ * student sign in in the same browser survives.
  */
 
 session_set_cookie_params([

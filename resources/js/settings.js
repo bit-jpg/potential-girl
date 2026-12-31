@@ -1,11 +1,12 @@
 // Shared student/admin settings; every change applies live, with no submit.
 // Covers theme (System follows prefers-color-scheme), reduce motion, and
-// the seasonal theme, all reflected as data-* attributes on <html>.
+// the seasonal theme, all reflected as data attributes on <html>.
 //
 // Prefs persist per site in localStorage (key from data-settings-site on
 // the script tag), so student and admin stay independent; a new site
-// seeds from the legacy shared key. settings_panel.php's head init must
-// apply prefs pre-paint; this file keeps them in sync afterwards.
+// seeds from the legacy shared key. The head init in settings_panel.php
+// must apply prefs before first paint; this file keeps them in sync
+// afterwards.
 (function () {
     var currentScript = document.currentScript;
     var scriptSite = currentScript && currentScript.dataset ? currentScript.dataset.settingsSite : null;
@@ -61,7 +62,7 @@
         return schemeQuery.matches ? "dark" : "light";
     }
 
-    // Christmas week is Dec 20-27 inclusive, local time.
+    // Christmas week is Dec 20 to 27 inclusive, local time.
     function isChristmasWeek(date) {
         return date.getMonth() === 11 && date.getDate() >= 20 && date.getDate() <= 27;
     }
@@ -72,9 +73,10 @@
         return isChristmasWeek(new Date()) ? "christmas" : "none";
     }
 
-    // Writes resolved values to <html> data-*; Christmas forces
-    // color-scheme: dark regardless of theme. persist also saves to
-    // this site's key, and storage failure keeps prefs page-scoped.
+    // Writes resolved values to <html> data attributes. Christmas
+    // forces color-scheme dark regardless of theme. persist also saves
+    // to this site's key, and a storage failure keeps prefs scoped to
+    // the page.
     function applyPrefs(persist) {
         var resolved = resolveTheme();
         var seasonal = resolveSeasonal();
@@ -124,8 +126,8 @@
                 hint.textContent = "Manual: Christmas stays on all year.";
             } else {
                 hint.textContent = seasonal === "christmas"
-                    ? "Automatic: Christmas is on now (Dec 20–27)."
-                    : "Automatic: Christmas turns on Dec 20–27.";
+                    ? "Automatic: Christmas is on now (Dec 20 to 27)."
+                    : "Automatic: Christmas turns on Dec 20 to 27.";
             }
         });
         document.querySelectorAll("[data-settings-seasonal-badge]").forEach(function (badge) {
@@ -136,9 +138,9 @@
     }
 
     // Built lazily only while Christmas resolves, removed when off.
-    // Canvas caps cost: dpr ≤1.5, 38-110 flakes, no shadowBlur; paused
-    // on hidden tab, never started under Reduce Motion. Motifs are
-    // CSS backgrounds in settings.css (.seasonal-decor--*), not JS paths.
+    // Canvas caps cost: dpr at most 1.5, 38 to 110 flakes, no
+    // shadowBlur; paused on a hidden tab, never started under Reduce
+    // Motion. Motifs are CSS backgrounds in settings.css, not JS paths.
     var DECOR_ITEMS = ["bells", "ornament1", "ornament3", "ornament2", "sock", "bell2", "ornament4"];
 
     var decorEl = null;

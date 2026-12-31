@@ -3,14 +3,15 @@
 declare(strict_types=1);
 
 /*
- * Shared settings for student + admin sites, but independent per
+ * Shared settings for student and admin sites, but independent per
  * site: localStorage keys bct-settings-{student,admin}-v1 (seed
  * once from legacy bct-settings-v1 if unset, then diverge). Fields:
- * theme light|dark|system (system = OS prefers-color-scheme),
- * reduceMotion (OS prefers-reduced-motion until user chooses;
- * toggle student-only), seasonalMode off|auto|manual (default
- * auto), seasonalTheme (christmas). Auto = Christmas Dec 20-27
- * only; manual = all year; result lands on <html> as data-seasonal.
+ * theme light|dark|system (system follows the OS color scheme),
+ * reduceMotion (follows the OS motion setting until the user
+ * chooses; toggle shown for students only), seasonalMode
+ * off|auto|manual (default auto), seasonalTheme (christmas).
+ * Auto means Christmas from Dec 20 to 27 only; manual means all
+ * year. The result lands on <html> as data-seasonal.
  *
  * settings_init_script() must run in <head> before stylesheets so
  * theme/motion/seasonal are set at first paint (no flash). CSS
@@ -73,8 +74,8 @@ function settings_init_script(string $site = 'student'): string
  * Shared settings sections for both sites (fixed ids; nothing is
  * submitted). settings.js binds [data-settings-*] and applies
  * changes live. $includeReduceMotion=false on admin for now: no
- * animations there to reduce, so toggle is omitted — preference
- * stays in JS/CSS, ready to re-enable if feedback asks.
+ * animations there to reduce, so the toggle is omitted. The
+ * preference stays in JS and CSS, ready to re-enable if asked.
  */
 function settings_controls_markup(bool $includeReduceMotion = true): string
 {

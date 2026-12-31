@@ -1,4 +1,4 @@
-/* fadeIn keyframes + responsive / reduced-motion rules.
+/* fadeIn keyframes + responsive and reduced motion rules.
    Loaded last on login/register (see style.css). */
 
 @keyframes fadeIn {

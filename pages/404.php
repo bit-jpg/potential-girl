@@ -1,9 +1,8 @@
 <?php
 include dirname(__DIR__) . "/resources/php_scripts/potato.php";
 /*
- * Displays a random image og an potato on every reload.
- * Completely unnessesary
- * Inspired by Dogs of Amazon 
+ * Displays a random potato image on every reload.
+ * Entirely unnecessary. Kept as a friendly 404 page.
  */
 $patatas = new Potato();
 $patatas_image = $patatas->give_me_random_potatoes();

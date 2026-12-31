@@ -540,7 +540,7 @@ body.page-dashboard {
     font-size: 0.98rem;
 }
 
-/* .is-locked set server-side (pending enrollment, index.php). */
+/* .is-locked set on the server (pending enrollment, index.php). */
 .dash-link-tile.is-locked {
     opacity: 0.55;
     pointer-events: none;

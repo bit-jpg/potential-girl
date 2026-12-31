@@ -12,10 +12,11 @@ declare(strict_types=1);
  * sidebar item. Missing pages keep href="#" + .is-soon; the script
  * below blocks their navigation.
  *
- * Gear links to admin/settings.php (controls: settings_panel.php;
- * behaviour: settings.js via admin_panel_scripts()). Panel pages
- * must also call settings_init_script() in <head> and load
- * settings.css after admin.css. See settings_panel.php.
+ * The gear links to admin/settings.php (controls in
+ * settings_panel.php; behavior in settings.js, loaded via
+ * admin_panel_scripts()). Panel pages must also call
+ * settings_init_script() in the head and load settings.css after
+ * admin.css. See settings_panel.php.
  */
 
 require_once __DIR__ . '/settings_panel.php';

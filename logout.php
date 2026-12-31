@@ -18,7 +18,7 @@ session_start();
 
 $_SESSION = [];
 
-// Also expire the cookie, or the browser replays the dead session ID.
+// Expire cookie too, or the dead session ID replays.
 if (ini_get('session.use_cookies') !== '' && ini_get('session.use_cookies') !== '0') {
     $params = session_get_cookie_params();
     setcookie(

@@ -3,31 +3,31 @@
 declare(strict_types=1);
 
 /*
- * Single source of truth: ADMIN_PERMISSIONS (label = UI wording,
- * capabilities = grants checked via admin_can(); umbrella caps kept
- * alongside granular ones so existing checks still work) plus
- * ADMIN_ROLE_DUTIES for the dashboard. Gate pages on capabilities,
- * not role names. Unknown roles get no capabilities — least
- * privilege, so a mistyped/legacy role cannot widen access.
+ * Single source of truth for admin access: ADMIN_PERMISSIONS holds
+ * UI labels plus capabilities checked with admin_can(). Umbrella
+ * caps stay next to granular caps so existing checks keep working.
+ * Pages gate on capabilities, not role names. Unknown roles get no
+ * capabilities, so a mistyped or legacy role cannot widen access.
  *
- * Scope is specified but NOT stored: spec binds admins to campus +
- * 'shs'/'college' (super_admin unscoped; faculty also own assignments
- * only), but tbl_admin has no scope columns and no campus/department
- * tables yet, so enforcement waits for them; scoped caps
- * (audit_logs.view_own_*, term_grades.assigned_classes) already avoid
- * blanket grants. Guardrails: audit log append-only (actor/role/
- * campus/record/action, old/new JSON, reason for overrides; no
- * UPDATE/DELETE even for super_admin); no hard deletes of academic/
- * payment history (status flags, DECIMAL(12,2), reversal/adjustment
- * rows); overrides via approval queue only, applied transactionally
- * with an audit entry — never silent edits.
+ * Scope is only partly stored. Faculty accounts carry their level
+ * (SHS, College, or both), section count and names, and subjects on
+ * tbl_admin (see admin/users.php). Campus scope, other roles'
+ * scope, and department or section tables do not exist yet, so
+ * scoping is not enforced. Scoped caps such as
+ * audit_logs.view_own_* and term_grades.assigned_classes already
+ * avoid blanket grants.
  *
- * Future user management: no self-demotion, never delete/deactivate
- * the last active super_admin. admin_guard() revalidates
- * status='active' + session_version per request (bumping version,
- * with status, forces logout next request; login.php stores it in
- * session) and refreshes role from DB; DB down degrades to the
- * session check (logged).
+ * Guardrails: the audit log is append only (actor, role, campus,
+ * record, action, old and new values, override reasons) with no
+ * UPDATE or DELETE even for super_admin. Academic and payment
+ * history is never hard deleted: use status flags, DECIMAL(12,2)
+ * amounts, and reversal rows. Overrides go through the approval
+ * queue only, applied in a transaction with an audit entry. Never
+ * delete or deactivate the last active super_admin, and never
+ * demote yourself. admin_guard() rechecks status and
+ * session_version on every request and refreshes the role from the
+ * DB. When the DB is down it falls back to the session check and
+ * logs the failure.
  */
 
 /** tbl_admin.role enum values, in display order. */
@@ -42,8 +42,27 @@ const ADMIN_ROLE_LABELS = [
     'accounting' => 'Accounting',
 ];
 
-/** Future scope levels; not stored yet (see header). */
+/** Scope levels (faculty assignment stored on tbl_admin; see header). */
 const ADMIN_DEPARTMENTS = ['shs', 'college'];
+
+/** Faculty-handled levels on tbl_admin.department ('both' = SHS + College). */
+const FACULTY_DEPARTMENTS = ['shs', 'college', 'both'];
+
+/** tbl_admin.department -> UI label (faculty accounts only). */
+const FACULTY_DEPARTMENT_LABELS = [
+    'shs' => 'SHS',
+    'college' => 'College',
+    'both' => 'SHS & College',
+];
+
+/** Faculty subject arrangement on tbl_admin.subject_mode. */
+const FACULTY_SUBJECT_MODES = ['same', 'different'];
+
+/** tbl_admin.subject_mode -> UI label (faculty accounts only). */
+const FACULTY_SUBJECT_MODE_LABELS = [
+    'same' => 'Same subject in all sections',
+    'different' => 'Different subject per section',
+];
 
 /** Dashboard welcome-subtitle text per role. */
 const ADMIN_ROLE_TAGLINES = [
@@ -201,7 +220,7 @@ const ADMIN_ROLE_DUTIES = [
         'Admissions: promote staff intakes to official students (permanent student number, DepEd LRN), verify documents (PSA, SF9/Form 138, SF10/Form 137, Good Moral, transfer credentials).',
         'Term enrollment & sectioning: encode enrollments (SHS blocks, College subjects with prerequisite/unit checks), process add/drop/transfers; route exceptions to super_admin.',
         'Class lists & schedules: assign subjects, rooms, days and faculty; publish official rosters, locked after the add/drop cutoff.',
-        'Grade verification: monitor completeness, verify and lock grade sheets, pre-screen grade-change requests, track INC completions — never edit locked grades.',
+        'Grade verification: monitor completeness, verify and lock grade sheets, prescreen grade change requests, track INC completions. Never edit locked grades.',
         'Official documents: evaluate promotion/graduation, check accounting\'s clearance flag, issue and log SF9, SF10, COR, COG, TOR and diplomas.',
         'Audit: read-only audit log scoped to own campus & department; no hard deletes on academic records.',
     ],
@@ -211,11 +230,11 @@ const ADMIN_ROLE_DUTIES = [
         'Attendance & scores: record attendance; encode SHS WW/PT/QA or College class standing + Prelim/Midterm/Finals as private drafts.',
         'Grade submission: encode only inside the grading window or a granted extension, submit sheets for verification, export printable copies.',
         'Corrections: file post-deadline grade-change and INC-completion requests with a reason; track pending → verified → approved/rejected.',
-        'Ownership: every query must join back to own faculty assignments — no grading other instructors\' classes, no deletes on submitted records.',
+        'Ownership: every query must join back to own faculty assignments. No grading other instructors\' classes, and no deletes on submitted records.',
     ],
     'staff' => [
-        'Intake queue: encode draft applications (LRN, previous school, strand/program), run duplicate checks, submit to registrar — never issue student numbers or enroll directly.',
-        'Document receiving: mark papers received (received_by_staff/at) — registrar verifies; print claim slips listing what is still missing.',
+        'Intake queue: encode draft applications (LRN, previous school, strand/program), run duplicate checks, submit to registrar. Never issue student numbers or enroll directly.',
+        'Document receiving: mark papers received (received_by_staff/at). The registrar verifies; print claim slips listing what is still missing.',
         'Front desk: search basic student profiles, check requirement/document status, update contact details or ticket corrections to registrar.',
         'Document requests: log requests with purpose, track stages by cleared/blocked flag only, record pickup handover (claimed_by/at).',
         'Announcements & inquiries: campus/level advisories if enabled by super_admin; log and route counter inquiries.',
@@ -224,7 +243,7 @@ const ADMIN_ROLE_DUTIES = [
     'accounting' => [
         'Fee setup & assessments: per-campus/level fee tables, itemized assessments with rate snapshots, adjustment lines on add/drop.',
         'Vouchers, discounts & installments: DepEd SHS VP/ESC, scholarships and discounts, installment schedules; custom waivers routed to super_admin approval.',
-        'Payments & receipts: transactional payment posting, sequential official receipts, reversal/void entries — never delete posted payments.',
+        'Payments & receipts: transactional payment posting, sequential official receipts, reversal/void entries. Never delete posted payments.',
         'Clearance flags: set financial_cleared / hold / promissory status per term; registrar and staff only ever see the flag.',
         'Reports: daily cashier closing, receivables & aging (voucher receivables separate), CSV/spreadsheet exports.',
         'Audit: audit log scoped to own campus & billing tables; amounts DECIMAL(12,2), corrections as new adjustment rows.',
@@ -246,6 +265,24 @@ const ADMIN_SESSION_KEYS = [
 function admin_role_label(string $role): string
 {
     return ADMIN_ROLE_LABELS[$role] ?? ucwords(str_replace('_', ' ', $role));
+}
+
+/**
+ * Human label for a faculty department value.
+ * '' for null/unknown (non-faculty accounts store NULL).
+ */
+function faculty_department_label(?string $department): string
+{
+    return FACULTY_DEPARTMENT_LABELS[$department ?? ''] ?? '';
+}
+
+/**
+ * Human label for a faculty subject-mode value.
+ * '' for null/unknown (non-faculty accounts store NULL).
+ */
+function faculty_subject_mode_label(?string $mode): string
+{
+    return FACULTY_SUBJECT_MODE_LABELS[$mode ?? ''] ?? '';
 }
 
 /**
@@ -327,8 +364,8 @@ function admin_clear_session(): void
  * Revalidates status='active' + session_version each call, so
  * suspending or bumping session_version drops live sessions;
  * refreshes session role from DB (no re-login needed for changes).
- * DB unreachable: allow (session already checked), log failure —
- * degrade-to-session, matching student_guard().
+ * DB unreachable: allow (session already checked) and log the
+ * failure. This falls back to session state, matching student_guard().
  */
 function admin_guard(): void
 {

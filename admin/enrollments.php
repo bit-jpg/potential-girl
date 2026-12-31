@@ -3,23 +3,29 @@
 declare(strict_types=1);
 
 /*
- * Enrollment & records (registrar, enrollment.manage), shell shared
- * with users.php (admin_panel.php/admin.css):
- * 1) promote pending tbl_student_accounts (register.php) to 'active'
- *    (id_no permanent); 2) encode tbl_enroll 'pending'; 3) approve
- *    pending->enrolled (stamps handled_by_admin_id), cancel pending-
- *    only with reason -> 'cancelled' (never hard-delete), edit
- *    year/level/strand/campus + legal names (reason = doc note).
- *    Late/overload/cross-campus exceptions -> super_admin approvals
- *    queue. 4) rosters: enrolled grouped campus/level/strand, printable.
+ * Enrollment and records (registrar, enrollment.manage). Shell is
+ * shared with users.php (admin_panel.php, admin.css). Flow:
+ * 1) promote pending tbl_student_accounts from register.php to
+ * 'active' (id_no is permanent); 2) encode tbl_enroll rows as
+ * 'pending'; 3) approve pending to enrolled (stamps
+ * handled_by_admin_id), cancel pending rows only, with a reason,
+ * to 'cancelled' (never hard delete), and edit year, level,
+ * strand, campus, and legal names (reason doubles as the document
+ * note). Late, overload, and cross campus exceptions go to the
+ * super_admin approvals queue. 4) Rosters list enrolled students
+ * grouped by campus, level, and strand, and are printable.
  *
- * TODO: intake + per-doc flags (PSA,SF9/138,SF10/137,Good Moral,
- *   transfer), sections/schedules, grade verify/lock, doc release
- *   (SF9/SF10/COR/COG/TOR) tables missing; promotion is today's step.
- * TODO: accounting assessment/financial_cleared column; 'pending'
- *   is hand-off until then. TODO: audit_logs (scoped) replaces
- *   error_log (cf. users.php); tbl_admin scope columns absent
- *   (admin_roles.php), so no campus/dept scoping enforced.
+ * TODO: intake plus per document flags (PSA, SF9/Form 138,
+ *   SF10/Form 137, Good Moral, transfer credentials), sections and
+ *   schedules, grade verification and locking, and document
+ *   release (SF9, SF10, COR, COG, TOR) tables are missing.
+ *   Promotion is the step available today.
+ * TODO: an accounting assessment and financial_cleared column;
+ *   'pending' is the handoff state until then.
+ * TODO: a scoped audit_logs table replaces error_log (see
+ *   users.php). tbl_admin scope columns are absent (see
+ *   admin_roles.php), so campus and department scoping is not
+ *   enforced here.
  */
 
 session_set_cookie_params([
@@ -69,7 +75,7 @@ if (empty($_SESSION['admin_csrf_token']) || !is_string($_SESSION['admin_csrf_tok
 
 $textLen = static fn (string $value): int => function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
 
-/** Single COUNT query; null when the DB cannot answer ("—" in the UI). */
+/** Single COUNT query; null when the DB cannot answer ("N/A" in the UI). */
 function countRows(string $sql): ?int
 {
     try {
@@ -396,7 +402,7 @@ if ($canManage && isset($_GET['edit']) && is_numeric($_GET['edit'])) {
     }
 }
 
-// Never fetched for non-registrars (permission boundary).
+// Never fetched for other roles (permission boundary).
 $students = [];
 $applicants = [];
 $enrollments = [];
@@ -541,7 +547,7 @@ $describedBy = static function (string $field, string $source) use (&$errors, &$
                     <section class="admin-card-panel enroll-section enroll-no-print" aria-labelledby="editHeading">
                         <h2 class="admin-access-title" id="editHeading">Edit / transfer enrollment</h2>
                         <p class="admin-note enroll-edit-sub">
-                            <?= e(trim((string) $editRow['fname'] . ' ' . (string) $editRow['lname'])) ?> &mdash; moving campus, level, or strand is a section/program shift.
+                            <?= e(trim((string) $editRow['fname'] . ' ' . (string) $editRow['lname'])) ?>. Moving campus, level, or strand is a section/program shift.
                             Legal-name changes need the reason below as the supporting document note.
                         </p>
                         <form class="admin-form" action="enrollments.php" method="POST" novalidate>
@@ -611,7 +617,7 @@ $describedBy = static function (string $field, string $source) use (&$errors, &$
                                     <label for="editSuffix">Suffix</label>
                                     <select id="editSuffix" name="suffix"<?= $describedBy('suffix', 'edit') ?>>
                                         <?php foreach (ENROLL_SUFFIXES as $suffixOption): ?>
-                                            <option value="<?= e($suffixOption) ?>"<?= $editForm['suffix'] === $suffixOption ? ' selected' : '' ?>><?= $suffixOption === '' ? '—' : e($suffixOption) ?></option>
+                                            <option value="<?= e($suffixOption) ?>"<?= $editForm['suffix'] === $suffixOption ? ' selected' : '' ?>><?= $suffixOption === '' ? 'None' : e($suffixOption) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                     <?= $fieldError('suffix', 'edit') ?>
@@ -643,7 +649,7 @@ $describedBy = static function (string $field, string $source) use (&$errors, &$
                             <div class="admin-field">
                                 <label for="encStudent">Student <span aria-hidden="true">*</span></label>
                                 <select id="encStudent" name="student_id" class="<?= $invalid('student_id', 'new') ?>" required<?= $describedBy('student_id', 'new') ?>>
-                                    <option value="">— Select a student —</option>
+                                    <option value="">Select a student</option>
                                     <?php foreach ($students as $studentOption): ?>
                                         <?php
                                         $optionName = trim(implode(' ', array_filter([
@@ -659,7 +665,7 @@ $describedBy = static function (string $field, string $source) use (&$errors, &$
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
-                                <p class="field-hint">Students already encoded for the chosen school year are hidden &mdash; one enrollment per student per year.</p>
+                                <p class="field-hint">Students already encoded for the chosen school year are hidden. One enrollment per student per year.</p>
                                 <?= $fieldError('student_id', 'new') ?>
                             </div>
 
@@ -757,7 +763,7 @@ $describedBy = static function (string $field, string $source) use (&$errors, &$
                                                     <span class="users-cell-sub"><?= e($enrollmentRow['campus']) ?> &middot; <?= e(date('M j, Y', strtotime((string) $enrollmentRow['date_enrolled']))) ?></span>
                                                 </td>
                                                 <td><span class="admin-chip is-<?= e($status) ?>"><?= e(ucwords($status)) ?></span></td>
-                                                <td><?= $enrollmentRow['handled_by'] !== null ? e($enrollmentRow['handled_by']) : '—' ?></td>
+                                                <td><?= $enrollmentRow['handled_by'] !== null ? e($enrollmentRow['handled_by']) : 'N/A' ?></td>
                                                 <td>
                                                     <span class="enroll-row-actions">
                                                         <?php if ($status === 'pending'): ?>
@@ -908,15 +914,15 @@ $describedBy = static function (string $field, string $source) use (&$errors, &$
                 <div class="enroll-guard-grid enroll-no-print">
                     <section class="admin-card-panel" aria-labelledby="guardDocsHeading">
                         <h2 class="admin-access-title" id="guardDocsHeading"><i class="fas fa-file-contract" aria-hidden="true"></i> Documents &amp; clearance</h2>
-                        <p class="admin-note">SF9, SF10, COR, COG, TOR, and diplomas release only after Accounting sets the financial clearance flag. That flag is not stored yet, so issuance stays unavailable here — the registrar never sees itemized ledgers or receipt screens.</p>
+                        <p class="admin-note">SF9, SF10, COR, COG, TOR, and diplomas release only after Accounting sets the financial clearance flag. That flag is not stored yet, so issuance stays unavailable here. The registrar never sees itemized ledgers or receipt screens.</p>
                     </section>
                     <section class="admin-card-panel" aria-labelledby="guardGradesHeading">
                         <h2 class="admin-access-title" id="guardGradesHeading"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Grade locking</h2>
-                        <p class="admin-note">Grade sheets, verification, and locking arrive with the Faculty module&rsquo;s grade tables. Until then there is nothing to lock — and the registrar never edits encoded grades directly either way.</p>
+                        <p class="admin-note">Grade sheets, verification, and locking arrive with the Faculty module&rsquo;s grade tables. Until then there is nothing to lock, and the registrar never edits encoded grades directly either way.</p>
                     </section>
                     <section class="admin-card-panel" aria-labelledby="guardAuditHeading">
                         <h2 class="admin-access-title" id="guardAuditHeading"><i class="fas fa-scroll" aria-hidden="true"></i> Audit trail</h2>
-                        <p class="admin-note">Promotions, finalizations, cancellations, and transfers are written to the server log with actor and reason until the append-only <code>audit_logs</code> table lands. Records are status-flagged, never hard-deleted.</p>
+                        <p class="admin-note">Promotions, finalizations, cancellations, and transfers are written to the server log with actor and reason until the append only <code>audit_logs</code> table lands. Records are flagged by status, never hard deleted.</p>
                     </section>
                 </div>
             <?php endif; ?>

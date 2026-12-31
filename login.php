@@ -5,8 +5,8 @@ declare(strict_types=1);
 /*
  * POST target of LoginPage.html (field names must stay in sync).
  * ID may be id_no or username. Success seeds the lobby session and
- * PRG-redirects to index.php; tiers: enrolled=full, pending=limited,
- * cancelled/suspended=none (see student_guard.php).
+ * redirects to index.php (post/redirect/get). Tiers: enrolled=full,
+ * pending=limited, cancelled/suspended=none (see student_guard.php).
  */
 
 // Must match other pages or the session won't carry over.
@@ -24,7 +24,7 @@ $message = '';
 $messageType = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Password never trimmed — must match register.php exactly.
+    // Password never trimmed. Must match register.php exactly.
     $studentId = trim((string) ($_POST['studentId'] ?? ''));
     $password = (string) ($_POST['studentPassword'] ?? '');
 
@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     error_log('Could not update last_login: ' . $updateError->getMessage());
                 }
 
-                // Regenerate ID (fixation guard) before seeding lobby keys.
+                // Regenerate ID before seeding keys (fixation guard).
                 session_regenerate_id(true);
                 $_SESSION['account_id'] = (int) $matched['account_id'];
                 $_SESSION['student_id'] = (int) $matched['student_id'];

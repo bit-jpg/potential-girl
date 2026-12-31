@@ -1,5 +1,5 @@
 
-Admin settings (adminsettings.php) — the page behind the topbar
+Admin settings (adminsettings.php): the page behind the topbar
 settings gear (there is no sidebar Settings item). Preferences (site theme,
 seasonal theme modetheme) are this site's own, stored separately
 from the student site's in localStorage; see

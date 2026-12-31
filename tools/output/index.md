@@ -12,7 +12,7 @@ can access (admin_can() in admin_roles.php); modules without pages
 yet are shown as disabled "coming soon" placeholders, following the
 student dashboard's convention. Widgets use real data only
 (tbl_students  tbl_enroll  tbl_admin counts, recent enrollments,
-role matrix + duties) and degrade to empty states or "—" when the
+role matrix + duties) and degrade to empty states or "N/A" when the
 DB is down, matching the student lobby's fallback. Module pages
 added later must gate on admin_can() + admin_guard().
 

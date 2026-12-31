@@ -1,5 +1,6 @@
-/* Login + register. Load: default.css -> this -> overrides.css ->
-   animations.css. Scoped by .page-login/.page-register. */
+/* Login and register styles. Load order: default.css, then this
+   file, then overrides.css, then animations.css. Scoped by
+   .page-login and .page-register. */
 
 .visually-hidden {
     position: absolute;
@@ -246,7 +247,7 @@ body.page-register .login-panel {
     text-transform: uppercase;
 }
 
-/* Login form layout (LoginPage.html -> login.php). */
+/* Login form layout (LoginPage.html, posted to login.php). */
 .auth-form {
     width: 100%;
     display: flex;

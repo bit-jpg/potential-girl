@@ -1,5 +1,5 @@
 
-User accounts (adminusers.php) — super_admin only.
+User accounts (adminusers.php): super_admin only.
 
 Lists every admin-panel employee (tbl_admin) with name, role,
 contact, status, and last login; creates accounts for the other
@@ -14,7 +14,7 @@ Guardrails from the roles spec enforced here:
 - The last active super_admin cannot be suspended.
 Every createsuspendreactivate is written to the error log for
 now; the append-only audit_logs table lands with the audit module.
-Campusdepartment scope assignment is not offered yet — tbl_admin
+Campusdepartment scope assignment is not offered yet. tbl_admin
 has no scope columns (see admin_roles.php header).
 
 Gated on the user_accounts.manage capability, i.e. super_admin.

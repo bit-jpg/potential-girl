@@ -1,0 +1,209 @@
+/* FAQ / Helper page (faq.php); load AFTER settings.css so its
+   theme tokens (--settings-*) drive light/dark/christmas. */
+
+.faq-page {
+    display: grid;
+    gap: 0.75rem;
+    width: min(880px, 100%);
+    margin: 0 auto;
+}
+
+.faq-intro,
+.faq-search {
+    border: 1px solid var(--settings-border, #dfe6ee);
+    border-radius: 16px;
+    background: var(--settings-surface, #ffffff);
+    color: var(--settings-ink, #101820);
+    padding: clamp(16px, 2.5vw, 24px);
+    box-shadow: 0 2px 14px rgba(16, 24, 32, 0.08);
+}
+
+.faq-intro p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+/* Search (faq.js filters .faq-item; without JavaScript all shows) */
+
+.faq-search label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+}
+
+.faq-search label i {
+    color: var(--settings-accent-text, #7c1417);
+}
+
+.faq-search input {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--settings-border, #dfe6ee);
+    border-radius: 10px;
+    background: var(--field-bg, #ffffff);
+    color: var(--settings-ink, #101820);
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+.faq-search input:focus-visible {
+    outline: 2px solid var(--accent, #9e1b1e);
+    outline-offset: 2px;
+}
+
+.faq-search-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.8rem;
+    color: var(--settings-ink-soft, #5b6b7c);
+}
+
+.faq-no-results {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border: 1px dashed var(--settings-border, #dfe6ee);
+    border-radius: 12px;
+    color: var(--settings-ink-soft, #5b6b7c);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.faq-no-results[hidden] {
+    display: none;
+}
+
+/* Group headings + accordion items */
+
+.faq-group-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.9rem 0 0;
+    font-size: 1rem;
+    color: var(--settings-ink, #101820);
+}
+
+.faq-group-title:first-of-type {
+    margin-top: 0.25rem;
+}
+
+.faq-group-title i {
+    color: var(--settings-accent-text, #7c1417);
+}
+
+.faq-item {
+    border: 1px solid var(--settings-border, #dfe6ee);
+    border-radius: 14px;
+    background: var(--settings-surface, #ffffff);
+    color: var(--settings-ink, #101820);
+    box-shadow: 0 2px 14px rgba(16, 24, 32, 0.08);
+    overflow: hidden;
+}
+
+.faq-item[hidden] {
+    display: none;
+}
+
+.faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem clamp(16px, 2.5vw, 24px);
+    font-weight: 700;
+    font-size: 0.97rem;
+    line-height: 1.45;
+    cursor: pointer;
+    list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq-item summary:focus-visible {
+    outline: 2px solid var(--accent, #9e1b1e);
+    outline-offset: -2px;
+}
+
+.faq-item summary::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-right: 2px solid var(--settings-accent-text, #7c1417);
+    border-bottom: 2px solid var(--settings-accent-text, #7c1417);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+
+.faq-item[open] summary::after {
+    transform: rotate(225deg);
+}
+
+.faq-answer {
+    padding: 0 clamp(16px, 2.5vw, 24px) 1.1rem;
+    font-size: 0.93rem;
+    line-height: 1.6;
+    color: var(--settings-ink-soft, #3c4a58);
+}
+
+.faq-answer p {
+    margin: 0.6rem 0 0;
+}
+
+.faq-answer ul {
+    margin: 0.4rem 0 0;
+    padding-left: 1.3rem;
+    display: grid;
+    gap: 0.3rem;
+}
+
+.faq-answer h3 {
+    margin: 1rem 0 0;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--settings-accent-text, #7c1417);
+}
+
+.faq-answer h3:first-child {
+    margin-top: 0;
+}
+
+.faq-answer a {
+    color: var(--accent, #9e1b1e);
+    font-weight: 600;
+}
+
+.faq-answer a:focus-visible {
+    outline: 2px solid var(--accent, #9e1b1e);
+    outline-offset: 2px;
+}
+
+.faq-contact-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+.faq-contact-list li {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+}
+
+.faq-contact-list i {
+    flex: 0 0 auto;
+    margin-top: 0.25rem;
+    color: var(--settings-accent-text, #7c1417);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .faq-item summary::after {
+        transition: none;
+    }
+}

@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 /*
- * Drawer's Settings page: enrolled only (limited tier bounces to
- * the view-only lobby). No form — settings.js applies live; prefs
- * are per-site localStorage (see settings_panel.php).
+ * Drawer's Settings page: enrolled students only (limited tier
+ * bounces to the lobby). No form. settings.js applies changes
+ * live; preferences live in per-site localStorage (see
+ * settings_panel.php).
  */
 
 session_set_cookie_params([
@@ -25,17 +26,17 @@ function e(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-// Guard sends guests/no-access to login; limited tier -> lobby.
+// Guard sends guests/no access to login; limited tier to lobby.
 if (student_guard() === 'limited') {
     header('Location: index.php');
     exit;
 }
 
-// Mirrors index.php placeholders ('#' until pages exist).
+// Mirrors index.php quick links ('#' until pages exist).
 $quickLinks = [
     ['icon' => 'fa-calendar-days', 'label' => 'Class Schedule', 'href' => '#'],
     ['icon' => 'fa-credit-card', 'label' => 'Payment', 'href' => '#'],
-    ['icon' => 'fa-circle-question', 'label' => 'FAQ / Helper', 'href' => '#'],
+    ['icon' => 'fa-circle-question', 'label' => 'FAQ / Helper', 'href' => 'faq.php'],
     ['icon' => 'fa-star', 'label' => 'Grades', 'href' => '#'],
 ];
 
@@ -94,7 +95,7 @@ $todayLabel = date('l, F j, Y');
             </li>
             <?php foreach ($quickLinks as $link): ?>
                 <li>
-                    <a href="<?= e($link['href']) ?>" class="quick-link-placeholder">
+                    <a href="<?= e($link['href']) ?>"<?= $link['href'] === '#' ? ' class="quick-link-placeholder"' : '' ?>>
                         <i class="fas <?= e($link['icon']) ?>" aria-hidden="true"></i> <?= e($link['label']) ?>
                     </a>
                 </li>

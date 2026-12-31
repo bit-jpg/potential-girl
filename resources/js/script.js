@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
         "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    // Auto-advance; skipped entirely for reduced-motion users.
+    // Auto advances; skipped entirely for reduced motion users.
     const slides = document.querySelectorAll(".bg-slide");
     let currentSlide = 0;
 
@@ -80,8 +80,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Only unmodified primary clicks may hijack navigation;
-    // modified clicks keep native new-tab/window behaviour.
+    // Only unmodified primary clicks may hijack navigation.
+    // Modified clicks keep native new tab or window behavior.
     function isPlainClick(event) {
         return (
             event.button === 0 &&

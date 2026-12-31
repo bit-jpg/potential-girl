@@ -1,5 +1,5 @@
 
-Admin login (adminlogin.php) — deliberately minimal, unlike the
+Admin login (adminlogin.php): deliberately minimal, unlike the
 student login (slideshow, animations, Font Awesome).
 
 Authenticates against tbl_admin (see Databasesinquiriesschoolportaldb.sql):
@@ -10,7 +10,7 @@ accounting (stored in session; grants are mapped
 in resourcesphp_scriptsadmin_roles.php)
 status             only "active" accounts may sign in; suspending
 an account (status='inactive') or bumping its
-session_version drops live sessions — enforced
+session_version drops live sessions. Enforced
 per-request by admin_guard() (admin_roles.php)
 last_login         stamped on every successful sign-in
 

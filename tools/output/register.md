@@ -2,10 +2,10 @@
 Step-by-step registration wizard (this file renders the form AND
 handles every submission).
 
-Step 1 - Student information  (tbl_students: id_no, fname, mname, lname, suffix)
-Step 2 - Contact details      (tbl_students: birth_date, contact_no, email)
-Step 3 - Account              (tbl_student_accounts: username, password)
-Step 4 - Review and confirm   (both rows inserted in one transaction)
+Step 1: Student information  (tbl_students: id_no, fname, mname, lname, suffix)
+Step 2: Contact details      (tbl_students: birth_date, contact_no, email)
+Step 3: Account              (tbl_student_accounts: username, password)
+Step 4: Review and confirm   (both rows inserted in one transaction)
 
 How it flows:
 - GET renders the current step from session state.

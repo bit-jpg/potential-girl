@@ -7,7 +7,7 @@ require admin_roles.php before this file.
 Navigation is filtered by capability: an item only appears when the
 signed-in role holds one of its caps (admin_can()); the null-cap
 item (Dashboard) is shown to every role. Settings is deliberately
-not a sidebar item — it is reached from the topbar gear only.
+not a sidebar item. It is reached from the topbar gear only.
 Items whose pages do not exist yet keep href="#" + .is-soon
 ("coming soon"); admin_panel_scripts() stops those links from
 navigating.

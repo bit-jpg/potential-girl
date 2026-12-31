@@ -9,8 +9,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const scrim = document.getElementById("dashScrim");
 
     // Single source for drawer state: class, aria, inert, scrim,
-    // icon, and focus move together. inert is feature-checked for
-    // browsers without it, where aria-hidden alone leaves links live.
+    // icon, and focus move together. inert support is checked first,
+    // because aria-hidden alone would leave links live in browsers
+    // without it.
     function setDrawerOpen(open) {
         if (!drawer || !toggle) return;
         drawer.classList.toggle("is-open", open);

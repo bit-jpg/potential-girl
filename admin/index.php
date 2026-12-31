@@ -8,9 +8,10 @@ declare(strict_types=1);
  * suspension drops live sessions; separate from student lobby
  * (../index.php, requires student_id).
  *
- * Sidebar filters via admin_can(); pageless modules are disabled
- * placeholders. Widgets use real counts only, fall back to
- * "—"/empty when DB down. New pages must call admin_guard()+admin_can().
+ * Sidebar filters via admin_can(); modules without pages yet are
+ * disabled placeholders. Widgets use real counts only and fall
+ * back to N/A or empty when the DB is down. New pages must call
+ * admin_guard() and admin_can().
  */
 
 session_set_cookie_params([
@@ -54,7 +55,7 @@ if ($initials === '') {
 $currentRole = (string) ($_SESSION['admin_role'] ?? '');
 $role = admin_role_label($currentRole);
 
-/** Single COUNT query; null when the DB cannot answer ("—" in the UI). */
+/** Single COUNT query; null when the DB cannot answer ("N/A" in the UI). */
 function countRows(string $sql): ?int
 {
     try {
@@ -86,7 +87,7 @@ $stats = [
 ];
 $pendingCount = $stats[1]['value'];
 
-// [] + $recentUnavailable keep recent card renderable when DB down.
+// Empty defaults keep cards renderable if DB is down.
 $recentEnrollments = [];
 $recentUnavailable = false;
 try {
@@ -194,7 +195,7 @@ $notices = [
                             <span class="admin-stat-label"><?= e($stat['label']) ?></span>
                             <span class="admin-stat-icon" aria-hidden="true"><i class="fas <?= e($stat['icon']) ?>"></i></span>
                         </span>
-                        <span class="admin-stat-value"><?= $stat['value'] === null ? '—' : number_format($stat['value']) ?></span>
+                        <span class="admin-stat-value"><?= $stat['value'] === null ? 'N/A' : number_format($stat['value']) ?></span>
                         <span class="admin-stat-caption"><?= e($stat['caption']) ?></span>
                     </li>
                 <?php endforeach; ?>
@@ -346,7 +347,7 @@ $notices = [
             <?php $duties = admin_role_duties($currentRole); ?>
             <?php if ($duties !== []): ?>
                 <section class="admin-card-panel admin-section" aria-labelledby="dutiesHeading">
-                    <h2 class="admin-access-title" id="dutiesHeading">Your responsibilities — <?= e($role) ?> (Temporary Card)</h2>
+                    <h2 class="admin-access-title" id="dutiesHeading">Your responsibilities: <?= e($role) ?> (Temporary Card)</h2>
                     <ul class="admin-duties">
                         <?php foreach ($duties as $duty): ?>
                             <li><?= e($duty) ?></li>

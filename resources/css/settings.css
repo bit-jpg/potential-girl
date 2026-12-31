@@ -2,8 +2,9 @@
    <html> attrs (settings_panel.php init, settings.js sync): dark =
    data-theme-resolved, reduce = data-motion, christmas = data-seasonal.
 
-   Both token sets redefined (default.css + admin.css; either may load).
-   Accent stays as bg - only text lightened per-selector. Seasonal last. */
+   Both token sets are redefined (default.css and admin.css; either
+   may load). The accent stays as a background. Only text is
+   lightened, per selector. Seasonal rules come last. */
 
 :root {
     color-scheme: light;
@@ -31,8 +32,8 @@ html[data-theme-resolved="dark"] {
     --field-bg: #202939;
     --field-border: #3d4c63;
 
-    /* Admin tokens. --admin-panel-bg doubles as page bg
-       (body.admin-page) - hence the body override below. */
+    /* Admin tokens. --admin-panel-bg doubles as the page background
+       (body.admin-page), hence the body override below. */
     --admin-accent-soft: #3d2326;
     --admin-ink: #edf2f7;
     --admin-ink-soft: #b4c0cd;
@@ -227,7 +228,7 @@ html[data-motion="reduce"] *::after {
     pointer-events: none;
 }
 
-/* Reduce-motion switch */
+/* Reduced motion switch */
 .settings-row {
     display: flex;
     align-items: center;
@@ -435,7 +436,7 @@ html[data-motion="reduce"] *::after {
 .seasonal-swatch--red { background: #c1272d; }
 .seasonal-swatch--cream { background: #fff3d6; }
 
-/* Dark: dashboard.css hardcodes #fff surfaces - override here. */
+/* Dark: dashboard.css hardcodes #fff surfaces. Override here. */
 
 html[data-theme-resolved="dark"] body.page-dashboard {
     background: #10151e;
@@ -518,7 +519,7 @@ html[data-theme-resolved="dark"] .dash-footer {
     color: #8b98a9;
 }
 
-/* Dark: admin.css hardcodes #fff surfaces - override here. */
+/* Dark: admin.css hardcodes #fff surfaces. Override here. */
 
 html[data-theme-resolved="dark"] body.admin-page {
     background: #10151e;
@@ -588,7 +589,7 @@ html[data-theme-resolved="dark"] .enroll-reason-input {
     background-color: #1c2635;
 }
 
-/* Recolour arrow (admin.css uses appearance:none + data-URI). */
+/* Recolour arrow (admin.css uses appearance none plus a data URI). */
 html[data-theme-resolved="dark"] .admin-field select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23aeb9c6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

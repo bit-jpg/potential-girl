@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 /*
- * Topbar-gear settings (no sidebar item), guarded by admin_guard().
- * Theme/seasonal prefs are admin-site localStorage, separate from
- * student site; see resources/php_scripts/settings_panel.php.
- * No submit form: settings.js applies live. Reduce-motion toggle
- * omitted here (settings_controls_markup(false)).
+ * Settings page behind the topbar gear (no sidebar item), guarded
+ * by admin_guard(). Theme and seasonal preferences are admin site
+ * localStorage, separate from the student site (see
+ * settings_panel.php). No submit form: settings.js applies changes
+ * live. The reduced motion toggle is omitted here.
  */
 
 session_set_cookie_params([

@@ -7,7 +7,8 @@ declare(strict_types=1);
  * Env overrides DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS; defaults
  * suit stock XAMPP. Echoes nothing, safe to include anywhere.
  * Throws PDOException if unreachable; native prepares, exceptions
- * on error, assoc fetch by default.
+ * on error, assoc fetch by default. Callers that must survive a DB
+ * outage catch PDOException and fall back to session state.
  */
 function db_connect(): PDO
 {
