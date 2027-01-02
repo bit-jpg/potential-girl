@@ -1,4 +1,6 @@
+from .config import LOGO
 from .scanner import scan_directory
+from .parser import parse_file
 
 
 def main():
